@@ -12,10 +12,7 @@ import Layout from "../layouts/Layout.astro"
       class="absolute inset-x-0 top-[-10rem] -z-10 transform-gpu overflow-hidden blur-3xl sm:top-[-20rem]"
       aria-hidden="true"
     >
-      <div
-        class="relative left-1/2 -z-10 aspect-[1155/678] w-[36.125rem] max-w-none -translate-x-1/2 rotate-[30deg] bg-gradient-to-tr from-red-200 to-[--primary-color] opacity-30 sm:left-[calc(50%-40rem)] sm:w-[72.1875rem]"
-      >
-      </div>
+      <div class="relative left-1/2 -z-10 aspect-[1155/678] w-[36.125rem] max-w-none -translate-x-1/2 rotate-[30deg] bg-gradient-to-tr from-red-200 to-[--primary-color] opacity-30 sm:left-[calc(50%-40rem)] sm:w-[72.1875rem]"></div>
     </div>
     <div class="mx-auto max-w-2xl text-center">
       <h2 class="text-3xl font-bold tracking-tight sm:text-4xl">
@@ -28,8 +25,9 @@ import Layout from "../layouts/Layout.astro"
           <label
             for="tipo-documento"
             class="block text-base font-semibold leading-6 text-gray-900"
-            >Tipo de Documento</label
           >
+            Tipo de Documento
+          </label>
           <div class="relative mt-2.5">
             <select
               id="tipo-documento"
@@ -47,8 +45,9 @@ import Layout from "../layouts/Layout.astro"
           <label
             for="id-number"
             class="block text-base font-semibold leading-6 text-gray-900"
-            >Número de Identificación</label
           >
+            Número de Identificación
+          </label>
           <div class="relative mt-2.5">
             <input
               type="number"
@@ -64,8 +63,9 @@ import Layout from "../layouts/Layout.astro"
           <label
             for="first-name"
             class="block text-base font-semibold leading-6 text-gray-900"
-            >Nombres y Apellidos</label
           >
+            Nombres y Apellidos
+          </label>
           <div class="mt-2.5">
             <input
               type="text"
@@ -81,8 +81,9 @@ import Layout from "../layouts/Layout.astro"
           <label
             for="email"
             class="block text-base font-semibold leading-6 text-gray-900"
-            >Email</label
           >
+            Email
+          </label>
           <div class="mt-2.5">
             <input
               type="email"
@@ -98,8 +99,9 @@ import Layout from "../layouts/Layout.astro"
           <label
             for="phone-number"
             class="block text-base font-semibold leading-6 text-gray-900"
-            >Celular</label
           >
+            Celular
+          </label>
           <div class="relative mt-2.5">
             <input
               type="tel"
@@ -115,8 +117,9 @@ import Layout from "../layouts/Layout.astro"
           <label
             for="message"
             class="block text-base font-semibold leading-6 text-gray-900"
-            >Mensaje</label
           >
+            Mensaje
+          </label>
           <div class="mt-2.5">
             <textarea
               name="message"
@@ -137,18 +140,36 @@ import Layout from "../layouts/Layout.astro"
               required
             />
           </div>
-          <label for="gdpr" class="ms-3 text-base"
-            >Acepto el consentimiento para tratamiento de datos personales.
-            Acepto el manual de políticas y procedimientos.</label
-          >
+          <label for="gdpr" class="ms-3 text-base">
+            Acepto el consentimiento para{" "}
+            <a
+              href="https://portadainmobiliaria.com/Terminos&Condiciones/Politica_Tratamiento_Datos_Personales.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-[--primary-color] font-medium underline hover:text-red-700"
+            >
+              tratamiento de datos personales
+            </a>
+            . Acepto el{" "}
+            <a
+              href="https://portadainmobiliaria.com/Terminos&Condiciones/POLITICAS_DE_TRATAMIENTO_WEB.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-[--primary-color] font-medium underline hover:text-red-700"
+            >
+              manual de políticas y procedimientos
+            </a>
+            .
+          </label>
         </div>
       </div>
       <div class="mt-10">
         <button
           type="submit"
           class="block w-full rounded-md bg-[--primary-color] px-3.5 py-2.5 text-center text-base font-semibold text-white shadow-2xl hover:bg-red-700"
-          >Enviar PQR</button
         >
+          Enviar PQR
+        </button>
       </div>
     </form>
   </div>
