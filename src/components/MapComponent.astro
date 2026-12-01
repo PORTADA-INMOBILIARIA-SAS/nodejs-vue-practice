@@ -389,7 +389,11 @@ const apiKey = import.meta.env.PUBLIC_GOOGLE_MAPS_API_KEY
     ) as HTMLElement | null
     if (priceLabelEl)
       priceLabelEl.textContent =
-        item.mode === "sale" ? "Precio de venta" : "Canon mensual"
+        item.mode === "sale"
+          ? "Precio de venta"
+          : item.mode === "rent"
+            ? "Canon mensual"
+            : "Operación no informada"
 
     // Enlace
     const linkEl = card.querySelector(

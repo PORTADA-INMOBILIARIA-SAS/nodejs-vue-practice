@@ -27,7 +27,8 @@ export const GET: APIRoute = async ({ url }) => {
       return {
         code: p.code,
         price: p.price,
-        formattedPrice: `$ ${currency.format(p.price)}`,
+        formattedPrice:
+          p.price === null ? "Consultar" : `$ ${currency.format(p.price)}`,
         type: p.type,
         city: p.city,
         neighborhood: p.neighborhood,
@@ -50,7 +51,7 @@ export const GET: APIRoute = async ({ url }) => {
         status: 200,
         headers: {
           "Content-Type": "application/json",
-          "Cache-Control": "public, max-age=120, s-maxage=600",
+          "Cache-Control": "no-store",
         },
       },
     )

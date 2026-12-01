@@ -1,4 +1,5 @@
 import type { APIRoute } from "astro"
+import { decodePropertyPayload } from "../../lib/propertyDetail"
 
 let lastController: AbortController | null = null
 
@@ -27,9 +28,9 @@ export const GET: APIRoute = async ({ request }) => {
       ciudad: "0",
       barrio: "0",
       tipoInm: "0",
-      tipOper: "1",
-      valmin: "700000",
-      valmax: "50000000",
+      tipOper: "0",
+      valmin: "0",
+      valmax: "0",
       campo: "fecha",
       precio: "0",
       order: "desc",
@@ -61,12 +62,12 @@ export const GET: APIRoute = async ({ request }) => {
       throw new Error(`La solicitud falló con estado ${response.status}`)
     }
 
-    const responseBody = await response.text()
+    const responseBody = decodePropertyPayload(await response.text())
 
-    return new Response(responseBody, {
+    return new Response(JSON.stringify(responseBody), {
       status: 200,
       headers: {
-        "Content-Type": "text/plain",
+        "Content-Type": "application/json",
       },
     })
   } catch (error) {

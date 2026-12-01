@@ -85,7 +85,7 @@ const fetchData = async (target_page = 1) => {
       tipo_operacion === "arriendo"
         ? "1"
         : tipo_operacion === "venta"
-          ? "2"
+          ? "5"
           : "0",
     )
     query_params.set("tipoInm", tipo_inmueble)

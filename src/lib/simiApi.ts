@@ -1,5 +1,14 @@
 import { toNumber } from "./propertyCatalog"
 import type { Mode, Property } from "./propertyCatalog"
+import {
+  asPropertyRecord,
+  decodePropertyPayload,
+  detectPropertyOperation,
+  extractPropertyList,
+  readPropertyNumber,
+  readPropertyPrice,
+  unwrapPropertyRecord,
+} from "./propertyDetail"
 
 const SIMI_BASE =
   "https://api-crinmo.azurewebsites.net/simi/v2.1.1/filtroInmueble"
@@ -30,19 +39,11 @@ export interface SimiResult {
   totalPages: number
 }
 
-function normalizeRaw(raw: Record<string, any>, m: Mode): Property {
+function normalizeRaw(raw: Record<string, unknown>): Property {
   const rawCode = String(raw.Codigo_Inmueble || raw.codinm || raw.idInm || "")
   const code = rawCode && !rawCode.includes("-") ? `679-${rawCode}` : rawCode
-  const gestion = String(
-    raw.Gestion || raw.gestion || raw.operacion || raw.tipoOperacion || "",
-  ).toLowerCase()
-  const detectedMode: Mode =
-    gestion.includes("venta") ||
-    (toNumber(raw.Venta) > 0 && !toNumber(raw.Canon))
-      ? "sale"
-      : gestion.includes("arriendo") || toNumber(raw.Canon) > 0
-        ? "rent"
-        : m
+  const operation = detectPropertyOperation(raw)
+  const detectedMode = operation
   return {
     code,
     mode: detectedMode,
@@ -50,18 +51,12 @@ function normalizeRaw(raw: Record<string, any>, m: Mode): Property {
     city: String(raw.Ciudad || raw.nciudad || ""),
     neighborhood: String(raw.Barrio || raw.NombreB || ""),
     zone: String(raw.Zona || ""),
-    bedrooms: toNumber(raw.Alcobas || raw.alcobas),
-    bathrooms: toNumber(raw.banios || raw.banos),
-    parking: toNumber(raw.garaje),
-    area: Number(raw.AreaConstruida || raw.areaConstruida) || 0,
+    bedrooms: readPropertyNumber(raw, "Alcobas", "alcobas"),
+    bathrooms: readPropertyNumber(raw, "banios", "banos"),
+    parking: readPropertyNumber(raw, "garaje", "Garaje"),
+    area: readPropertyNumber(raw, "AreaConstruida", "areaConstruida"),
     stratum: toNumber(raw.Estrato || raw.estrato),
-    price:
-      toNumber(raw.valorFiltro) ||
-      toNumber(raw.Venta) ||
-      toNumber(raw.Canon) ||
-      toNumber(raw.ValorCanon) ||
-      toNumber(raw.ValorVenta) ||
-      toNumber(raw.precio),
+    price: readPropertyPrice(raw, detectedMode),
     photo: String(
       raw.foto1 || (Array.isArray(raw.fotos) && raw.fotos[0]?.foto) || "",
     ),
@@ -78,7 +73,7 @@ function normalizeRaw(raw: Record<string, any>, m: Mode): Property {
 // Persistent module-level cache
 const cache = new Map<string, { time: number; data: SimiResult }>()
 const inflight = new Map<string, Promise<SimiResult>>()
-const CACHE_TTL = 15 * 60 * 1000 // 15 minutes
+const CACHE_TTL = 30 * 1000
 
 const codeCache = new Map<string, { time: number; data: Property | null }>()
 
@@ -174,28 +169,28 @@ export async function fetchSimiPropertiesCached(
       })
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       const text = await res.text()
-      let data: any = null
+      let decoded: unknown
       try {
-        data = JSON.parse(text)
+        decoded = decodePropertyPayload(text)
       } catch {
         return { items: [], totalItems: 0, totalPages: 1 }
       }
 
-      if (!data || typeof data !== "object") {
+      const data = asPropertyRecord(decoded)
+      const rawList = extractPropertyList(decoded)
+        .map(asPropertyRecord)
+        .filter((item): item is Record<string, unknown> => item !== null)
+      if (!data && rawList.length === 0) {
         return { items: [], totalItems: 0, totalPages: 1 }
       }
 
-      const rawList: Record<string, any>[] = Array.isArray(data.Inmuebles)
-        ? data.Inmuebles
-        : []
-      const totalItems =
-        toNumber(data.datosGrales?.totalInmuebles) || rawList.length
+      const general = asPropertyRecord(data?.datosGrales)
+      const totalItems = toNumber(general?.totalInmuebles) || rawList.length
       const totalPages =
-        toNumber(data.datosGrales?.fin) ||
-        Math.max(1, Math.ceil(totalItems / perPage))
+        toNumber(general?.fin) || Math.max(1, Math.ceil(totalItems / perPage))
 
       const result: SimiResult = {
-        items: rawList.map((r) => normalizeRaw(r, params.mode)),
+        items: rawList.map((r) => normalizeRaw(r)),
         totalItems,
         totalPages,
       }
@@ -226,8 +221,8 @@ export async function fetchPropertyByCodeCached(
   }
 
   const inDetail = detailCache.get(codeToTry) || detailCache.get(clean)
-  if (inDetail && inDetail.data) {
-    const prop = normalizeRaw(inDetail.data, m)
+  if (inDetail && Date.now() - inDetail.time < CACHE_TTL && inDetail.data) {
+    const prop = normalizeRaw(inDetail.data)
     codeCache.set(key, { time: Date.now(), data: prop })
     codeCache.set(codeToTry, { time: Date.now(), data: prop })
     return prop
@@ -241,11 +236,10 @@ export async function fetchPropertyByCodeCached(
       { signal: controller.signal },
     )
     if (!res.ok) return null
-    const data = await res.json()
-    const raw = Array.isArray(data)
-      ? data[0]
-      : data?.Inmueble || data?.inmueble || data
-    const item = Array.isArray(raw) ? raw[0] : raw
+    const item = unwrapPropertyRecord(await res.json(), [
+      "Inmueble",
+      "inmueble",
+    ])
     if (
       item &&
       (item.Codigo_Inmueble ||
@@ -255,7 +249,7 @@ export async function fetchPropertyByCodeCached(
         item.tpinmu ||
         item.Tipo_Inmueble)
     ) {
-      const prop = normalizeRaw(item, m)
+      const prop = normalizeRaw(item)
       codeCache.set(key, { time: Date.now(), data: prop })
       return prop
     }
@@ -275,12 +269,7 @@ export async function fetchPropertyDetailCached(id: string): Promise<any> {
   const codeToTry = cleanId.startsWith("679-") ? cleanId : `679-${cleanId}`
 
   const cached = detailCache.get(codeToTry) || detailCache.get(cleanId)
-  if (
-    cached &&
-    Date.now() - cached.time < CACHE_TTL &&
-    Array.isArray(cached.data?.fotos) &&
-    cached.data.fotos.length > 0
-  ) {
+  if (cached && Date.now() - cached.time < CACHE_TTL) {
     return cached.data
   }
 
@@ -298,11 +287,11 @@ export async function fetchPropertyDetailCached(id: string): Promise<any> {
         { signal: controller.signal },
       )
       if (resDetalle.ok) {
-        const data = await resDetalle.json()
-        const detalle = Array.isArray(data)
-          ? data[0]
-          : data?.Inmueble || data?.inmueble || data?.data || data
-        const item = Array.isArray(detalle) ? detalle[0] : detalle
+        const item = unwrapPropertyRecord(await resDetalle.json(), [
+          "Inmueble",
+          "inmueble",
+          "data",
+        ])
         if (item) {
           detailCache.set(codeToTry, { time: Date.now(), data: item })
           detailCache.set(cleanId, { time: Date.now(), data: item })

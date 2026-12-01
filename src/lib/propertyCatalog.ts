@@ -1,3 +1,10 @@
+import {
+  detectPropertyOperation,
+  readPropertyNumber,
+  readPropertyPrice,
+  type PropertyOperation,
+} from "./propertyDetail"
+
 const BASE_URL =
   "https://api-crinmo.azurewebsites.net/simi/v2.1.1/filtroInmueble"
 const CACHE_TTL = 10 * 60 * 1000
@@ -8,17 +15,17 @@ export type Mode = "rent" | "sale"
 
 export type Property = {
   code: string
-  mode: Mode
+  mode: PropertyOperation
   type: string
   city: string
   neighborhood: string
   zone: string
-  bedrooms: number
-  bathrooms: number
-  parking: number
-  area: number
+  bedrooms: number | null
+  bathrooms: number | null
+  parking: number | null
+  area: number | null
   stratum: number
-  price: number
+  price: number | null
   photo: string
   description: string
   date: string
@@ -34,20 +41,19 @@ type RawProperty = Record<string, any>
 export const toNumber = (value: unknown) =>
   Number(String(value ?? "").replace(/\D/g, "")) || 0
 
-const normalizeProperty = (raw: RawProperty, mode: Mode): Property => ({
+const normalizeProperty = (raw: RawProperty): Property => ({
   code: String(raw.Codigo_Inmueble ?? ""),
-  mode,
+  mode: detectPropertyOperation(raw),
   type: String(raw.Tipo_Inmueble ?? ""),
   city: String(raw.Ciudad ?? ""),
   neighborhood: String(raw.Barrio ?? ""),
   zone: String(raw.Zona ?? ""),
-  bedrooms: toNumber(raw.Alcobas),
-  bathrooms: toNumber(raw.banios),
-  parking: toNumber(raw.garaje),
-  area: Number(raw.AreaConstruida) || 0,
+  bedrooms: readPropertyNumber(raw, "Alcobas", "alcobas"),
+  bathrooms: readPropertyNumber(raw, "banios", "banos"),
+  parking: readPropertyNumber(raw, "garaje", "Garaje"),
+  area: readPropertyNumber(raw, "AreaConstruida", "areaConstruida"),
   stratum: toNumber(raw.Estrato),
-  price:
-    toNumber(raw.valorFiltro) || toNumber(raw.Venta) || toNumber(raw.Canon),
+  price: readPropertyPrice(raw, detectPropertyOperation(raw)),
   photo: String(raw.foto1 ?? ""),
   description: String(raw.descripcionlarga ?? ""),
   date: String(raw.fingreso ?? ""),
@@ -145,7 +151,7 @@ const loadAll = async (mode: Mode): Promise<Property[]> => {
 
   const seen = new Set<string>()
   return rawList
-    .map((raw) => normalizeProperty(raw, mode))
+    .map((raw) => normalizeProperty(raw))
     .filter((property) => {
       if (!property.code || seen.has(property.code)) return false
       seen.add(property.code)

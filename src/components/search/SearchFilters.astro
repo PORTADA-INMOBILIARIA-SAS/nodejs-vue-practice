@@ -223,17 +223,6 @@ const smallSelectClass =
     </label>
 
     <label class="flex items-center gap-3 text-[13px] text-[#4a4a55]">
-      Lo que buscas
-      <select name="feature" class={smallSelectClass}>
-        {featureOptions.map((option) => (
-          <option value={option.value} selected={option.value === feature}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </label>
-
-    <label class="flex items-center gap-3 text-[13px] text-[#4a4a55]">
       Ordenar
       <select name="sort" class={smallSelectClass}>
         {sortOptions.map((option) => (

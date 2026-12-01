@@ -47,11 +47,6 @@ export const BEDROOM_OPTIONS = [
 
 export const FEATURE_OPTIONS = [
   { value: "", label: "Todas las características" },
-  { value: "balcon", label: "Balcón" },
-  { value: "ascensor", label: "Ascensor" },
-  { value: "mascotas", label: "Mascotas" },
-  { value: "piscina", label: "Piscina" },
-  { value: "jardin", label: "Jardín" },
 ]
 
 export const SORT_OPTIONS = [
@@ -178,30 +173,9 @@ export async function getSearchResults(
             normalizeText(p.type) !== normalizeText(propertyType)
           )
             return false
-          if (budget > 0 && p.price > budget) return false
+          if (budget > 0 && (p.price === null || p.price > budget)) return false
           if (feature) {
-            const desc = normalizeText(`${p.description} ${p.type}`)
-            if (feature === "balcon" && !desc.includes("balcon")) return false
-            if (feature === "ascensor" && !desc.includes("ascensor"))
-              return false
-            if (
-              feature === "mascotas" &&
-              !desc.includes("mascota") &&
-              !desc.includes("pet")
-            )
-              return false
-            if (
-              feature === "piscina" &&
-              !desc.includes("piscina") &&
-              !desc.includes("alberca")
-            )
-              return false
-            if (
-              feature === "jardin" &&
-              !desc.includes("jardin") &&
-              !desc.includes("patio") &&
-              !desc.includes("zonas verdes")
-            )
+            if (!["furnished", "admin", "featured"].includes(feature))
               return false
             if (feature === "furnished" && !p.furnished) return false
             if (feature === "admin" && !p.adminIncluded) return false
@@ -306,7 +280,16 @@ export async function getSearchResults(
               normalizeText(p.type) !== normalizeText(propertyType)
             )
               return false
-            if (budget > 0 && p.price > budget) return false
+            if (budget > 0 && (p.price === null || p.price > budget))
+              return false
+            if (feature === "furnished" && !p.furnished) return false
+            if (feature === "admin" && !p.adminIncluded) return false
+            if (feature === "featured" && !p.featured) return false
+            if (
+              feature &&
+              !["furnished", "admin", "featured"].includes(feature)
+            )
+              return false
             return true
           })
         } else {
@@ -327,7 +310,8 @@ export async function getSearchResults(
     return {
       code: p.code,
       price: p.price,
-      formattedPrice: `$ ${currency.format(p.price)}`,
+      formattedPrice:
+        p.price === null ? "Consultar" : `$ ${currency.format(p.price)}`,
       type: p.type,
       city: p.city,
       neighborhood: p.neighborhood,

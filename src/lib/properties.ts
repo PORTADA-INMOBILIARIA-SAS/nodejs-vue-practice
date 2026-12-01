@@ -1,13 +1,20 @@
+import {
+  detectPropertyOperation,
+  readPropertyPrice,
+  type PropertyOperation,
+} from "./propertyDetail"
+
 export interface Inmueble {
   id: string
   tipo: string
   ciudad: string
-  precio: number
+  operacion: PropertyOperation
+  precio: number | null
   imagen: string
 }
 
 export const MAX_DESTACADOS = 5
-export const IMAGEN_POR_DEFECTO = "/img/img1.webp"
+export const IMAGEN_POR_DEFECTO = ""
 
 export const CLASES = {
   tarjeta:
@@ -41,31 +48,6 @@ function leerTexto(raw: Crudo, claves: string[]): string {
   return ""
 }
 
-function aNumero(v: unknown): number {
-  if (typeof v === "number") return Number.isFinite(v) ? v : 0
-  if (typeof v !== "string") return 0
-  const entero = v
-    .trim()
-    .replace(/[.,]\d{1,2}$/, "")
-    .replace(/\D/g, "")
-  return entero ? Number(entero) : 0
-}
-
-function precioDe(raw: Crudo): number {
-  for (const clave of [
-    "Canon",
-    "canon",
-    "Venta",
-    "venta",
-    "Precio",
-    "precio",
-  ]) {
-    const n = aNumero(raw[clave])
-    if (n > 0) return n
-  }
-  return 0
-}
-
 function urlImagen(valor: string): string {
   if (!valor) return IMAGEN_POR_DEFECTO
   if (valor.startsWith("//")) return `https:${valor}`
@@ -78,13 +60,15 @@ function urlImagen(valor: string): string {
 function normalizar(raw: Crudo): Inmueble | null {
   const id = leerTexto(raw, ["Codigo_Inmueble", "codigo", "Codigo", "id"])
   if (!id) return null
+  const operacion = detectPropertyOperation(raw)
 
   return {
     id,
     tipo:
       leerTexto(raw, ["Tipo_Inmueble", "tipoInmueble", "tipo"]) || "Inmueble",
     ciudad: leerTexto(raw, ["Ciudad", "ciudad"]).toUpperCase(),
-    precio: precioDe(raw),
+    operacion,
+    precio: readPropertyPrice(raw, operacion),
     imagen: urlImagen(leerTexto(raw, ["foto1", "foto", "imagen"])),
   }
 }
@@ -112,8 +96,8 @@ export function firmaLista(lista: Inmueble[]): string {
   return lista.map((i) => `${i.id}|${i.precio}|${i.imagen}`).join(";")
 }
 
-export function formatearPrecio(precio: number): string {
-  return precio > 0 ? `$ ${precio.toLocaleString("es-CO")}` : "Consultar"
+export function formatearPrecio(precio: number | null): string {
+  return precio !== null ? `$ ${precio.toLocaleString("es-CO")}` : "Consultar"
 }
 
 export function etiquetaInmueble(i: Inmueble): string {
