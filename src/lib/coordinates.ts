@@ -1,4 +1,3 @@
-import { toNumber } from "./propertyCatalog"
 import type { Property } from "./propertyCatalog"
 
 export const CITY_COORDINATES: Record<string, [number, number]> = {
@@ -123,53 +122,22 @@ export function normalizeText(text: string): string {
     .trim()
 }
 
-/**
- * Calcula o resuelve lat/lng para un inmueble. Si no tiene GPS real,
- * busca por barrio/ciudad y aplica un pequeño offset de dispersión.
- */
+/** Returns the API coordinates only; missing coordinates must not be estimated. */
 export function resolvePropertyCoordinates(property: Property): {
   lat: number
   lng: number
   isRealGps: boolean
 } {
-  let lat = property.latitude || 0
-  let lng = property.longitude || 0
+  const lat = property.latitude ?? 0
+  const lng = property.longitude ?? 0
+  const isRealGps =
+    Number.isFinite(lat) &&
+    Number.isFinite(lng) &&
+    lat >= -90 &&
+    lat <= 90 &&
+    lng >= -180 &&
+    lng <= 180 &&
+    (lat !== 0 || lng !== 0)
 
-  const isRealGps = lat > 1 && lat < 13 && lng < -66 && lng > -82
-
-  if (!isRealGps) {
-    const cleanBarrio = normalizeText(property.neighborhood || "")
-    const cleanCity = normalizeText(property.city || "")
-
-    const barrioCoord = Object.entries(BARRIO_COORDINATES).find(
-      ([k]) =>
-        cleanBarrio &&
-        (cleanBarrio === k ||
-          cleanBarrio.includes(k) ||
-          k.includes(cleanBarrio)),
-    )
-    const cityCoord = Object.entries(CITY_COORDINATES).find(
-      ([k]) =>
-        cleanCity &&
-        (cleanCity === k || cleanCity.includes(k) || k.includes(cleanCity)),
-    )
-
-    const isBogota =
-      cleanCity.includes("bogot") || cleanCity.includes("distrito")
-    const defaultCenter: [number, number] = isBogota
-      ? [4.711, -74.0721]
-      : [6.2442, -75.5812]
-
-    const base: [number, number] = barrioCoord
-      ? barrioCoord[1]
-      : cityCoord
-        ? cityCoord[1]
-        : defaultCenter
-
-    const num = toNumber(property.code) || 1
-    lat = base[0] + ((num % 23) - 11) * 0.0028
-    lng = base[1] + ((num % 29) - 14) * 0.0028
-  }
-
-  return { lat, lng, isRealGps }
+  return isRealGps ? { lat, lng, isRealGps } : { lat: 0, lng: 0, isRealGps }
 }

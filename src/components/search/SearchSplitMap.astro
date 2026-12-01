@@ -110,12 +110,18 @@ const currency = new Intl.NumberFormat("es-CO")
                 </h3>
                 <p class="mt-2 text-[13px] text-[#5e5e68]">
                   {[
-                    property.area > 0 ? `${property.area} m²` : null,
-                    property.bedrooms > 0 ? `${property.bedrooms} alc.` : null,
-                    property.bathrooms > 0
+                    property.area !== null ? `${property.area} m²` : null,
+                    property.bedrooms !== null
+                      ? `${property.bedrooms} alc.`
+                      : null,
+                    property.bathrooms !== null
                       ? `${property.bathrooms} baños`
                       : null,
-                    property.parking > 0 ? `${property.parking} parq.` : null,
+                    property.parking === null
+                      ? "Parqueadero no informado"
+                      : property.parking === 0
+                        ? "Sin parqueadero"
+                        : `${property.parking} parq.`,
                   ]
                     .filter(Boolean)
                     .join(" · ")}
@@ -125,13 +131,17 @@ const currency = new Intl.NumberFormat("es-CO")
               <div class="mt-4 flex items-center justify-between">
                 <div class="flex items-baseline gap-1.5">
                   <span class="text-[20px] font-semibold text-[#2a2a33]">
-                    $ {currency.format(property.price)}
+                    {property.price === null
+                      ? "Consultar"
+                      : `$ ${currency.format(property.price)}`}
                   </span>
-                  {property.mode === "rent" && (
-                    <span class="text-[13px] font-normal text-[#6b6b75]">
-                      / mes
-                    </span>
-                  )}
+                  <span class="text-[13px] font-normal text-[#6b6b75]">
+                    {property.mode === "rent"
+                      ? "Canon mensual"
+                      : property.mode === "sale"
+                        ? "Precio de venta"
+                        : "Operación no informada"}
+                  </span>
                 </div>
                 <button
                   type="button"

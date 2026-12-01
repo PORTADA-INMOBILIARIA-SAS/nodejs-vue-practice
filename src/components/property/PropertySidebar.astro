@@ -1,6 +1,9 @@
 ---
+import type { PropertyOperation } from "../../lib/propertyDetail"
+
 interface Props {
-  canon: string
+  price: string
+  operation: PropertyOperation
   codigo: string
   barrio: string
   ciudad: string
@@ -8,8 +11,23 @@ interface Props {
   admonIncluida?: boolean
 }
 
-const { canon, codigo, barrio, ciudad, telefonoAsesor, admonIncluida } =
-  Astro.props
+const {
+  price,
+  operation,
+  codigo,
+  barrio,
+  ciudad,
+  telefonoAsesor,
+  admonIncluida,
+} = Astro.props
+const priceLabel =
+  operation === "sale"
+    ? "Precio de venta"
+    : operation === "rent"
+      ? "Canon mensual"
+      : "Precio"
+const location = barrio || ciudad || "ubicación no informada"
+const process = operation === "sale" ? "compra" : "arrendamiento"
 
 const iconoFlecha = "M5 12h14m-6-6 6 6-6 6"
 
@@ -36,11 +54,11 @@ function getWhatsAppUrl(texto: string): string {
     </span>
 
     <div class="mt-5 text-[32px] leading-[1.1] font-normal tracking-[-0.02em] text-[#2b2b2b]">
-      {canon}
+      {price}
     </div>
-    <div class="mt-5 text-[12px] text-[#6b6b6b]">Canon mensual</div>
+    <div class="mt-5 text-[12px] text-[#6b6b6b]">{priceLabel}</div>
 
-    {admonIncluida && (
+    {operation === "rent" && admonIncluida && (
       <div class="mt-2 text-[12px] text-[#6b6b6b]">Administración incluida</div>
     )}
     <p class="mt-[22px] text-[12px] leading-[22px] text-[#6b6b6b]">
@@ -51,7 +69,7 @@ function getWhatsAppUrl(texto: string): string {
     <div class="mt-4 space-y-[13px]">
       <a
         href={getWhatsAppUrl(
-          `Hola, quiero agendar una visita para el inmueble ${codigo} en ${barrio || ciudad}.`,
+          `Hola, quiero agendar una visita para el inmueble ${codigo} en ${location}.`,
         )}
         target="_blank"
         rel="noopener noreferrer"
@@ -73,13 +91,21 @@ function getWhatsAppUrl(texto: string): string {
 
       <a
         href={getWhatsAppUrl(
-          `Hola, quiero iniciar el proceso de arrendamiento para el inmueble ${codigo} en ${barrio || ciudad}.`,
+          operation === "unknown"
+            ? `Hola, quiero recibir información sobre el inmueble ${codigo} en ${location}.`
+            : `Hola, quiero iniciar el proceso de ${process} para el inmueble ${codigo} en ${location}.`,
         )}
         target="_blank"
         rel="noopener noreferrer"
         class="flex h-[54px] w-full items-center justify-center gap-2.5 rounded-[14px] border border-[#d8d3cb] bg-white hover:bg-[#fdfbf8] text-[14px] font-medium text-[#2b2b2b] transition-colors"
       >
-        <span>Quiero este inmueble</span>
+        <span>
+          {operation === "sale"
+            ? "Quiero comprar este inmueble"
+            : operation === "rent"
+              ? "Quiero este inmueble"
+              : "Consultar inmueble"}
+        </span>
         <svg
           class="h-4 w-4"
           viewBox="0 0 24 24"

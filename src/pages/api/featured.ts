@@ -1,4 +1,5 @@
 import type { APIRoute } from "astro"
+import { extractPropertyList } from "../../lib/propertyDetail"
 
 export const GET: APIRoute = async () => {
   try {
@@ -9,20 +10,14 @@ export const GET: APIRoute = async () => {
     const control = new AbortController()
     const timeout = setTimeout(() => control.abort(), 7000)
 
-    let itemsRaw: any[] = []
+    let itemsRaw: unknown[] = []
     try {
       const res = await fetch(apiUrl, {
         signal: control.signal,
         headers: { Accept: "application/json" },
       })
       if (res.ok) {
-        const data = await res.json()
-        const lista = data?.Inmuebles
-          ? Object.values(data.Inmuebles)
-          : Array.isArray(data)
-            ? data
-            : []
-        itemsRaw = Array.isArray(lista) ? lista : []
+        itemsRaw = extractPropertyList(await res.json())
       }
     } finally {
       clearTimeout(timeout)
@@ -34,10 +29,7 @@ export const GET: APIRoute = async () => {
         "https://api-crinmo.azurewebsites.net/simi/v21/inmueblesDestacados/total/5/limite/2",
       )
       if (resFallback.ok) {
-        const dataFallback = await resFallback.json()
-        itemsRaw = Array.isArray(dataFallback)
-          ? dataFallback
-          : Object.values(dataFallback || {})
+        itemsRaw = extractPropertyList(await resFallback.json())
       }
     }
 

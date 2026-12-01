@@ -93,7 +93,7 @@
                     d="M3 10m0 2a2 2 0 0 1 2 -2h7a2 2 0 0 1 2 2v7a2 2 0 0 1 -2 2h-7a2 2 0 0 1 -2 -2z"
                   />
                 </svg>
-                <span>{{ inmueble.AreaLote }} m²</span>
+                <span>{{ areaLabel }}</span>
               </div>
 
               <div class="flex flex-col h-full w-[2px] bg-gray-200"></div>
@@ -117,7 +117,7 @@
                   <path d="M2 8v9" />
                   <path d="M12 14h10v-2a3 3 0 0 0 -3 -3h-7v5z" />
                 </svg>
-                <span>{{ inmueble.Alcobas }}</span>
+                <span>{{ bedrooms === null ? "No informado" : bedrooms }}</span>
               </div>
 
               <div class="flex flex-col h-full w-[2px] bg-gray-200"></div>
@@ -142,7 +142,9 @@
                   <path d="M21 10v10l-3 -1l-3 2l-3 -3l-3 2v-10" />
                   <path d="M6 10h.01" />
                 </svg>
-                <span>{{ inmueble.banios }}</span>
+                <span>{{
+                  bathrooms === null ? "No informados" : bathrooms
+                }}</span>
               </div>
 
               <div class="flex flex-col h-full w-[2px] bg-gray-200"></div>
@@ -166,13 +168,21 @@
                   />
                   <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
                 </svg>
-                <span>{{ inmueble.garaje }}</span>
+                <span>
+                  {{
+                    parking === null
+                      ? "No informado"
+                      : parking === 0
+                        ? "Sin parqueadero"
+                        : parking
+                  }}
+                </span>
               </div>
             </div>
             <div class="h-[1px] w-full bg-white my-2"></div>
             <div class="flex justify-between font-bold md:text-xl uppercase">
-              <span>{{ inmueble.Gestion }}</span>
-              <span>$ {{ inmueble.valorFiltro }}</span>
+              <span>{{ operationLabel }}</span>
+              <span>{{ priceLabel }}</span>
             </div>
           </div>
         </div>
@@ -187,12 +197,53 @@
 </template>
 
 <script setup>
+import { computed } from "vue"
+import {
+  detectPropertyOperation,
+  readPropertyNumber,
+  readPropertyPrice,
+} from "../../lib/propertyDetail"
+
 const props = defineProps({
   inmueble: {
     type: Object,
     required: true,
   },
 })
+
+const operation = computed(() => detectPropertyOperation(props.inmueble))
+const operationLabel = computed(() =>
+  operation.value === "sale"
+    ? "Venta"
+    : operation.value === "rent"
+      ? "Arriendo"
+      : "Operación no informada",
+)
+const price = computed(() => readPropertyPrice(props.inmueble, operation.value))
+const priceLabel = computed(() =>
+  price.value === null
+    ? "Consultar"
+    : `$ ${price.value.toLocaleString("es-CO")}`,
+)
+const areaLabel = computed(() => {
+  const builtArea = readPropertyNumber(
+    props.inmueble,
+    "AreaConstruida",
+    "areaConstruida",
+  )
+  if (builtArea !== null) return `${builtArea} m² construidos`
+  const lotArea = readPropertyNumber(props.inmueble, "AreaLote", "areaLote")
+  return lotArea === null ? "Área no informada" : `${lotArea} m² de lote`
+})
+const bedrooms = computed(() =>
+  readPropertyNumber(props.inmueble, "Alcobas", "alcobas"),
+)
+const bathrooms = computed(() =>
+  readPropertyNumber(props.inmueble, "banios", "banos", "Banos"),
+)
+const parking = computed(() =>
+  readPropertyNumber(props.inmueble, "garaje", "Garaje", "parqueaderos"),
+)
 </script>
 
 <style scoped>

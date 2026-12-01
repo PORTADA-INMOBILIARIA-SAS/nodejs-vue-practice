@@ -1,4 +1,11 @@
 import type { APIRoute } from "astro"
+import {
+  asPropertyRecord,
+  detectPropertyOperation,
+  extractPropertyList,
+  readPropertyNumber,
+  readPropertyPrice,
+} from "../../lib/propertyDetail"
 
 export const GET: APIRoute = async ({ request }) => {
   try {
@@ -12,49 +19,44 @@ export const GET: APIRoute = async ({ request }) => {
     const control = new AbortController()
     const timeout = setTimeout(() => control.abort(), 6000)
 
-    let itemsRaw: any[] = []
+    let itemsRaw: Record<string, unknown>[] = []
     try {
       const res = await fetch(apiUrl, {
         signal: control.signal,
         headers: { Accept: "application/json" },
       })
       if (res.ok) {
-        const data = await res.json()
-        const lista = data?.Inmuebles
-          ? Object.values(data.Inmuebles)
-          : Array.isArray(data)
-            ? data
-            : []
-        itemsRaw = Array.isArray(lista) ? lista : []
+        itemsRaw = extractPropertyList(await res.json())
+          .map(asPropertyRecord)
+          .filter((item): item is Record<string, unknown> => item !== null)
       }
     } finally {
       clearTimeout(timeout)
     }
 
     const filtrados = itemsRaw
-      .filter((item: any) => {
+      .filter((item) => {
         const codigo =
           item?.Codigo_Inmueble || item?.idInm || item?.idInmueble || ""
         return String(codigo) !== String(excluir)
       })
       .slice(0, 3)
-      .map((item: any) => {
-        const simVal =
-          Number(
-            item.ValorCanon ?? item.Canon ?? item.ValorVenta ?? item.precio,
-          ) || 0
+      .map((item) => {
+        const operation = detectPropertyOperation(item)
+        const simVal = readPropertyPrice(item, operation)
         return {
           codigo:
             item.Codigo_Inmueble || item.idInm || item.idInmueble || "N/A",
           tipo: item.Tipo_Inmueble || item.tpinmu || "Inmueble",
-          ciudad: item.Ciudad || item.nciudad || "MEDELLÍN",
-          barrio: item.Barrio || item.NombreB || item.zona || "Inmueble",
-          precio: simVal > 0 ? `$ ${simVal.toLocaleString("es-CO")}` : "",
-          imagen: item.foto1 || item.foto || "/img/img4.webp",
-          area: Number(item.AreaConstruida) || 0,
-          hab: Number(item.Alcobas ?? item.alcobas) || 0,
-          banos: Number(item.banios ?? item.Banos) || 0,
-          parq: Number(item.garaje ?? item.Garaje) || 0,
+          ciudad: item.Ciudad || item.nciudad || "No informada",
+          barrio: item.Barrio || item.NombreB || "No informado",
+          precio: simVal !== null ? `$ ${simVal.toLocaleString("es-CO")}` : "",
+          operation,
+          imagen: item.foto1 || item.foto || "",
+          area: readPropertyNumber(item, "AreaConstruida", "areaConstruida"),
+          hab: readPropertyNumber(item, "Alcobas", "alcobas"),
+          banos: readPropertyNumber(item, "banios", "Banos", "banos"),
+          parq: readPropertyNumber(item, "garaje", "Garaje", "parqueaderos"),
         }
       })
 
@@ -62,7 +64,7 @@ export const GET: APIRoute = async ({ request }) => {
       status: 200,
       headers: {
         "Content-Type": "application/json",
-        "Cache-Control": "public, max-age=180, s-maxage=300",
+        "Cache-Control": "no-store",
       },
     })
   } catch (error) {

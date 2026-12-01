@@ -5,9 +5,17 @@ import {
   fetchPropertyDetailCached,
   fetchPropertyByCodeCached,
 } from "../lib/simiApi"
-import { extraerFotos } from "../lib/propertyDetail"
+import {
+  detectPropertyOperation,
+  extractPropertyFeatures,
+  extraerFotos,
+  readPropertyNumber,
+  readPropertyPrice,
+} from "../lib/propertyDetail"
 
 export const prerender = false
+
+Astro.response.headers.set("Cache-Control", "no-store")
 
 const codesParam = Astro.url.searchParams.get("codes") || ""
 const rawCodes = codesParam
@@ -34,36 +42,28 @@ for (const code of rawCodes) {
     }
 
     if (detail || photo) {
-      const features: string[] = []
-      if (detail?.balcon || detail?.Balcon) features.push("Balcón")
-      if (detail?.ascensor || detail?.Ascensor) features.push("Ascensor")
-      if (detail?.mascotas || detail?.Mascotas || detail?.permiteMascotas)
-        features.push("Mascotas")
-      if (features.length === 0) {
-        features.push("Balcón", "Ascensor", "Mascotas")
-      }
+      const operation = detectPropertyOperation(detail)
+      const adminFlag = detail?.admonIncluida ?? detail?.AdmonIncluida
 
       properties.push({
         code: detail?.idInm || detail?.Codigo_Inmueble || code,
-        type: detail?.tpinmu || detail?.Tipo_Inmueble || "Apartamento",
-        city: detail?.nciudad || detail?.Ciudad || "Medellín",
-        neighborhood: detail?.NombreB || detail?.Barrio || "Laureles",
-        price:
-          Number(detail?.ValorCanon || detail?.Canon || detail?.ValorVenta) ||
-          3200000,
-        mode: detail?.Gestion?.toLowerCase().includes("venta")
-          ? "sale"
-          : "rent",
-        photo: photo || "/img/sofa-comparar.jpg",
-        bedrooms: Number(detail?.Alcobas || detail?.alcobas) || 3,
-        bathrooms: Number(detail?.banios || detail?.Banos) || 2,
-        parking: Number(detail?.garaje || detail?.Garaje) || 1,
-        area: Number(detail?.AreaConstruida || detail?.area) || 92,
+        type: detail?.tpinmu || detail?.Tipo_Inmueble || "Inmueble",
+        city: detail?.nciudad || detail?.Ciudad || "No informada",
+        neighborhood: detail?.NombreB || detail?.Barrio || "No informado",
+        price: readPropertyPrice(detail, operation),
+        mode: operation,
+        photo,
+        bedrooms: readPropertyNumber(detail, "Alcobas", "alcobas"),
+        bathrooms: readPropertyNumber(detail, "banios", "Banos", "banos"),
+        parking: readPropertyNumber(detail, "garaje", "Garaje", "parqueaderos"),
+        area: readPropertyNumber(detail, "AreaConstruida", "area"),
         adminIncluded:
-          String(detail?.admonIncluida) === "1" ||
-          detail?.Administracion === "0" ||
-          !detail?.Administracion,
-        features: features.join(" · "),
+          adminFlag === true || String(adminFlag) === "1"
+            ? true
+            : adminFlag === false || String(adminFlag) === "0"
+              ? false
+              : null,
+        features: extractPropertyFeatures(detail),
       })
     }
   } catch (e) {
@@ -146,11 +146,17 @@ const celdaValor =
                 {properties.map((p) => (
                   <td class="min-w-[340px] px-[19px] pb-[33px] pt-[23px] align-top">
                     <div class="overflow-hidden rounded-[22px] bg-[#f1eee7]">
-                      <img
-                        src={p.photo}
-                        alt={`${p.type} en ${p.neighborhood}`}
-                        class="h-[150px] w-full object-cover object-center sm:h-[181px]"
-                      />
+                      {p.photo ? (
+                        <img
+                          src={p.photo}
+                          alt={`${p.type} en ${p.neighborhood}`}
+                          class="h-[150px] w-full object-cover object-center sm:h-[181px]"
+                        />
+                      ) : (
+                        <div class="flex h-[150px] items-center justify-center text-sm text-[#6b6b75] sm:h-[181px]">
+                          Sin foto
+                        </div>
+                      )}
                     </div>
                     <p class="mt-[19px] text-[13px] font-medium leading-[20px] text-[#6b5d4d]">
                       {p.neighborhood} · {p.city}
@@ -169,7 +175,11 @@ const celdaValor =
                 <td class={celdaEtiqueta}>Operación</td>
                 {properties.map((p) => (
                   <td class={celdaValor}>
-                    {p.mode === "sale" ? "Venta" : "Arriendo"}
+                    {p.mode === "sale"
+                      ? "Venta"
+                      : p.mode === "rent"
+                        ? "Arriendo"
+                        : "No informada"}
                   </td>
                 ))}
               </tr>
@@ -177,14 +187,17 @@ const celdaValor =
                 <td class={celdaEtiqueta}>Precio</td>
                 {properties.map((p) => (
                   <td class={celdaValor}>
-                    {p.mode === "sale" ? (
-                      `$ ${currency.format(p.price)}`
-                    ) : (
-                      <span>
-                        Canon mensual: $ {currency.format(p.price)}{" "}
-                        <span class="text-[13px]">
-                          · Administración incluida
-                        </span>
+                    {p.price === null
+                      ? "Consultar"
+                      : p.mode === "sale"
+                        ? `$ ${currency.format(p.price)}`
+                        : p.mode === "rent"
+                          ? `Canon mensual: $ ${currency.format(p.price)}`
+                          : `$ ${currency.format(p.price)}`}
+                    {p.mode === "rent" && p.adminIncluded === true && (
+                      <span class="text-[13px]">
+                        {" "}
+                        · Administración incluida
                       </span>
                     )}
                   </td>
@@ -194,9 +207,13 @@ const celdaValor =
                 <td class={celdaEtiqueta}>Administración</td>
                 {properties.map((p) => (
                   <td class={celdaValor}>
-                    {p.adminIncluded
-                      ? "Administración incluida"
-                      : "No incluida"}
+                    {p.mode !== "rent"
+                      ? "No informada para esta operación"
+                      : p.adminIncluded === null
+                        ? "No informada"
+                        : p.adminIncluded
+                          ? "Administración incluida"
+                          : "No incluida"}
                   </td>
                 ))}
               </tr>
@@ -204,7 +221,7 @@ const celdaValor =
                 <td class={celdaEtiqueta}>Área</td>
                 {properties.map((p) => (
                   <td class={celdaValor}>
-                    {p.area > 0 ? `${p.area} m²` : "92 m²"}
+                    {p.area === null ? "No informada" : `${p.area} m²`}
                   </td>
                 ))}
               </tr>
@@ -212,7 +229,7 @@ const celdaValor =
                 <td class={celdaEtiqueta}>Alcobas</td>
                 {properties.map((p) => (
                   <td class={celdaValor}>
-                    {p.bedrooms > 0 ? p.bedrooms : "3"}
+                    {p.bedrooms === null ? "No informadas" : p.bedrooms}
                   </td>
                 ))}
               </tr>
@@ -220,20 +237,26 @@ const celdaValor =
                 <td class={celdaEtiqueta}>Baños</td>
                 {properties.map((p) => (
                   <td class={celdaValor}>
-                    {p.bathrooms > 0 ? p.bathrooms : "2"}
+                    {p.bathrooms === null ? "No informados" : p.bathrooms}
                   </td>
                 ))}
               </tr>
               <tr class="border-b border-[#ebe5d8]">
                 <td class={celdaEtiqueta}>Parqueaderos</td>
                 {properties.map((p) => (
-                  <td class={celdaValor}>{p.parking > 0 ? p.parking : "1"}</td>
+                  <td class={celdaValor}>
+                    {p.parking === null ? "No informados" : p.parking}
+                  </td>
                 ))}
               </tr>
               <tr class="border-b border-[#ebe5d8]">
                 <td class={celdaEtiqueta}>Características</td>
                 {properties.map((p) => (
-                  <td class={celdaValor}>{p.features}</td>
+                  <td class={celdaValor}>
+                    {p.features.length
+                      ? p.features.join(" · ")
+                      : "No informadas"}
+                  </td>
                 ))}
               </tr>
               <tr>

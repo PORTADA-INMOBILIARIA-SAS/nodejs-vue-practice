@@ -59,10 +59,16 @@ const currency = new Intl.NumberFormat("es-CO")
 
   <a href={`/property/${property.code}`} class="block p-5">
     <p class="text-[22px] font-medium text-[#2a2a33]">
-      $ {currency.format(property.price)}
-      {property.mode === "rent" && (
-        <span class="text-[13px] font-normal text-[#6b6b75]"> / mes</span>
-      )}
+      {property.price === null
+        ? "Consultar"
+        : `$ ${currency.format(property.price)}`}
+      <span class="block text-[13px] font-normal text-[#6b6b75]">
+        {property.mode === "rent"
+          ? "Canon mensual"
+          : property.mode === "sale"
+            ? "Precio de venta"
+            : "Operación no informada"}
+      </span>
     </p>
     <h2 class="mt-2 text-[16px] font-normal text-[#2a2a33]">
       {property.type} en {property.neighborhood}
@@ -71,10 +77,16 @@ const currency = new Intl.NumberFormat("es-CO")
       {property.neighborhood}, {property.city}
     </p>
     <ul class="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-[#4a4a55]">
-      {property.bedrooms > 0 && <li>{property.bedrooms} alcobas</li>}
-      {property.bathrooms > 0 && <li>{property.bathrooms} baños</li>}
-      {property.parking > 0 && <li>{property.parking} parq.</li>}
-      {property.area > 0 && <li>{property.area} m²</li>}
+      {property.bedrooms !== null && <li>{property.bedrooms} alcobas</li>}
+      {property.bathrooms !== null && <li>{property.bathrooms} baños</li>}
+      {property.parking === null ? (
+        <li>Parqueadero no informado</li>
+      ) : property.parking === 0 ? (
+        <li>Sin parqueadero</li>
+      ) : (
+        <li>{property.parking} parq.</li>
+      )}
+      {property.area !== null && <li>{property.area} m²</li>}
     </ul>
     <div class="mt-5 border-t border-[#f2eee6] pt-3.5 flex items-center justify-between">
       <span class="text-[12px] font-normal text-[#8a8a94]">
