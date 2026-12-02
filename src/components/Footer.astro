@@ -91,7 +91,7 @@ const legalDocs = [
               column.twoColumns ? "sm:columns-2 sm:gap-x-8" : "",
             ]}
           >
-            {column.links.map((link) => (
+            {column.links.filter((link) => link.href !== "/promote-property").map((link) => (
               <li class="mb-[11px] break-inside-avoid">
                 <a
                   href={link.href}

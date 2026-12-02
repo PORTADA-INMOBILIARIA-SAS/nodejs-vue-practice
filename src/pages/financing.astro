@@ -74,8 +74,8 @@ const opciones = [
           ¿Cómo quieres financiar tu vivienda?
         </h2>
 
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
-          {opciones.map((o) => (
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {opciones.filter((o) => o.valor !== "mixto").map((o) => (
             <label class="tipo-opcion relative block cursor-pointer rounded-[22px] border-2 border-[#ead9a0] bg-[#fff4d4] px-5 pb-6 pt-6 transition-colors hover:border-[#cdb66a]">
               <div class="flex items-center gap-[15px] pr-8">
                 <input
