@@ -344,7 +344,7 @@ const arrow = '<path d="M3 10h13M11 5l5 5-5 5"/>'
     </div>
 
     <div class="faq-list">
-      {faqs.map((item) => (
+      {faqs.filter((item) => item.link?.href !== "/promote-property").map((item) => (
         <details class="faq-item">
           <summary>
             <span>{item.q}</span>
