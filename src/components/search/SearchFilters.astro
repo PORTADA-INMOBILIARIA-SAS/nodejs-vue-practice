@@ -81,10 +81,17 @@ const smallSelectClass =
       <>
         <button
           type="button"
+          id="save-search"
           class="flex h-14 items-center justify-center rounded-xl border border-[#e6e2da] bg-white px-6 text-[14px] font-medium text-[#2a2a33] transition-colors hover:border-[#e0dcd3] hover:bg-[#faf8f4]"
         >
           Guardar búsqueda
         </button>
+        <span
+          id="save-search-status"
+          role="status"
+          aria-live="polite"
+          class="text-[12px] text-[#5e5e68]"
+        ></span>
         <button
           type="button"
           id="view-favorites"

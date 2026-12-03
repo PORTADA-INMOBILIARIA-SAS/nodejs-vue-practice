@@ -8,18 +8,22 @@ interface FaqItem {
     text: string
     href?: string
     modal?: boolean
+    hidden?: boolean
   }
   initialOpen?: boolean
+  hidden?: boolean
 }
 
 const faqs: FaqItem[] = [
   {
     q: "¿Puedo anticipar mi canon?",
+    hidden: true,
     a: "Sí. Puedes solicitar hasta 10 meses de canon cuando tu inmueble ya esté arrendado. Portada no anticipa cánones en vacancia. Solicita la propuesta con el valor neto a recibir y los costos.",
     link: { text: "Consultar anticipo", href: "#" },
   },
   {
     q: "¿Cómo sé qué vivienda puedo comprar?",
+    hidden: true,
     a: "Usa el simulador de presupuesto con tu cuota mensual, ahorros y escenario de financiación. Lleva el resultado al catálogo y consulta alternativas con Bancolombia, Davivienda o BBVA.",
     link: { text: "Calcular presupuesto", href: "#" },
   },
@@ -51,7 +55,11 @@ const faqs: FaqItem[] = [
   {
     q: "¿Cómo conozco tarifas y coberturas?",
     a: "Solicita una cotización para tu inmueble. El equipo debe confirmar por escrito tarifas, impuestos, alcance y condiciones de las coberturas.",
-    link: { text: "Conocer las opciones para propietarios", href: "#" },
+    link: {
+      text: "Conocer las opciones para propietarios",
+      href: "#",
+      hidden: true,
+    },
   },
 ]
 
@@ -173,6 +181,8 @@ const arrow = '<path d="M3 10h13M11 5l5 5-5 5"/>'
 
         <a
           href="https://api.whatsapp.com/send?phone=573004939403"
+          hidden
+          style="display: none"
           target="_blank"
           rel="noopener noreferrer"
           class="support-row-item"
@@ -325,6 +335,8 @@ const arrow = '<path d="M3 10h13M11 5l5 5-5 5"/>'
       <p class="faq-more">¿Necesitas algo más?</p>
       <a
         class="text-link text-link-sm"
+        hidden
+        style="display: none"
         href={WHATSAPP}
         target="_blank"
         rel="noopener"
@@ -344,38 +356,49 @@ const arrow = '<path d="M3 10h13M11 5l5 5-5 5"/>'
     </div>
 
     <div class="faq-list">
-      {faqs.filter((item) => item.link?.href !== "/promote-property").map((item) => (
-        <details class="faq-item">
-          <summary>
-            <span>{item.q}</span>
-            <svg
-              class="chevron"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="m6 9 6 6 6-6" />
-            </svg>
-          </summary>
-          <div class="faq-answer">
-            <p>{item.a}</p>
-            {item.link &&
-              (item.link.modal ? (
-                <button type="button" class="answer-link" data-open-pay>
-                  {item.link.text} →
-                </button>
-              ) : (
-                <a class="answer-link" href={item.link.href || "#"}>
-                  {item.link.text} →
-                </a>
-              ))}
-          </div>
-        </details>
-      ))}
+      {faqs
+        .filter((item) => item.link?.href !== "/promote-property")
+        .map((item) => (
+          <details
+            class="faq-item"
+            hidden={item.hidden}
+            style={item.hidden ? "display: none" : undefined}
+          >
+            <summary>
+              <span>{item.q}</span>
+              <svg
+                class="chevron"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </summary>
+            <div class="faq-answer">
+              <p>{item.a}</p>
+              {item.link &&
+                (item.link.modal ? (
+                  <button type="button" class="answer-link" data-open-pay>
+                    {item.link.text} →
+                  </button>
+                ) : (
+                  <a
+                    class="answer-link"
+                    href={item.link.href || "#"}
+                    hidden={item.link.hidden}
+                    style={item.link.hidden ? "display: none" : undefined}
+                  >
+                    {item.link.text} →
+                  </a>
+                ))}
+            </div>
+          </details>
+        ))}
     </div>
   </section>
 </div>

@@ -1,3 +1,5 @@
+import { readSavedSearches, writeSavedSearches } from "../lib/savedSearches"
+
 const STORAGE_KEY = "portada-favorites"
 
 export const readFavorites = function (): string[] {
@@ -530,6 +532,35 @@ export function initSearchPage() {
   setupCardInteractions()
 
   const form = document.getElementById("results-form") as HTMLFormElement | null
+  const saveSearch = document.getElementById(
+    "save-search",
+  ) as HTMLButtonElement | null
+  if (form && saveSearch && !saveSearch.dataset.bound) {
+    saveSearch.dataset.bound = "true"
+    saveSearch.addEventListener("click", () => {
+      const params = new URLSearchParams()
+      for (const [key, value] of new FormData(form)) {
+        if (typeof value === "string" && value.trim())
+          params.append(key, value.trim())
+      }
+      params.sort()
+      const query = params.toString()
+      const searches = readSavedSearches()
+      const status = document.getElementById("save-search-status")
+      if (searches.some((item) => item.query === query)) {
+        if (status) status.textContent = "Esta búsqueda ya está guardada."
+        return
+      }
+      const saved = writeSavedSearches([
+        { query, savedAt: new Date().toISOString() },
+        ...searches,
+      ])
+      if (status)
+        status.textContent = saved
+          ? "Búsqueda guardada en este navegador."
+          : "No se pudo guardar la búsqueda en este navegador."
+    })
+  }
   if (form && form.dataset.ready !== "true") {
     form.dataset.ready = "true"
 
