@@ -62,9 +62,7 @@ function getWhatsAppUrl(texto: string): string {
     )}
     <div class="mt-6 space-y-[10px]">
       <a
-        href={getWhatsAppUrl(
-          `Hola, quiero agendar una visita para el inmueble ${codigo} en ${location}.`,
-        )}
+        href={`https://wa.me/5742044873?text=${encodeURIComponent(`Hola, me gustaría agendar una visita para el inmueble ${codigo} en ${location}. ¿Me pueden ayudar?`)}`}
         target="_blank"
         rel="noopener noreferrer"
         class="flex h-[64px] w-full items-center justify-center gap-2.5 rounded-[14px] bg-[#ffb6ad] p-3 hover:bg-[#ffaaa0] text-[12px] font-medium text-[#30303b] transition-colors"
