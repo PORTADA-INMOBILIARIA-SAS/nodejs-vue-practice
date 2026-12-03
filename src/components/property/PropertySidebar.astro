@@ -86,6 +86,8 @@ function getWhatsAppUrl(texto: string): string {
       {operation !== "unknown" && (
         <a
           href="/financing"
+          hidden
+          style="display: none"
           class="flex min-h-[64px] w-full items-center justify-center rounded-[14px] bg-[#e5f1fa] p-3 text-center text-[12px] font-medium text-[#1f5a8c] transition-colors hover:bg-[#d8eaf7]"
         >
           {operation === "sale"
@@ -137,6 +139,8 @@ function getWhatsAppUrl(texto: string): string {
       href={getWhatsAppUrl(
         `Hola, tengo una pregunta sobre el inmueble ${codigo}.`,
       )}
+      hidden
+      style="display: none"
       target="_blank"
       rel="noopener noreferrer"
       class="mt-6 flex items-center justify-center gap-2 text-[12px] font-medium text-[#333333] hover:text-black transition-colors"

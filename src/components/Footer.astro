@@ -15,17 +15,17 @@ const columns = [
     title: "Estamos cerca",
     twoColumns: true,
     links: [
-      { label: "Mi espacio propietario", href: "#" },
-      { label: "Anticipo de canon", href: "#" },
-      { label: "Mi presupuesto de compra", href: "#" },
-      { label: "Financiación", href: "#" },
-      { label: "Mis solicitudes", href: "#" },
-      { label: "Contacto y sedes", href: "/contact" },
-      { label: "Guías y consejos", href: "#" },
+      { label: "Mi espacio propietario", href: "/Autogestion/" },
+      { label: "Anticipo de canon", href: "#", hidden: true },
+      { label: "Mi presupuesto de compra", href: "#", hidden: true },
+      { label: "Financiación", href: "#", hidden: true },
+      { label: "Mis solicitudes", href: "/Autogestion/" },
+      { label: "Contacto y sedes", href: "/contact", hidden: true },
+      { label: "Guías y consejos", href: "#", hidden: true },
       { label: "Mis inmuebles favoritos", href: "/search?favorites=all" },
-      { label: "Mis búsquedas guardadas", href: "#" },
-      { label: "Conversar con Portada", href: "#" },
-      { label: "Contacto y acompañamiento", href: "/pqrs" },
+      { label: "Mis búsquedas guardadas", href: "/saved-searches" },
+      { label: "Conversar con Portada", href: "#", hidden: true },
+      { label: "Contacto y acompañamiento", href: "/pqrs", hidden: true },
       { label: "Portal de autogestión", href: "/Autogestion/" },
     ],
   },
@@ -94,7 +94,7 @@ const legalDocs = [
             {column.links
               .filter((link) => link.href !== "/promote-property")
               .map((link) => (
-                <li class="mb-[11px] break-inside-avoid">
+                <li class="mb-[11px] break-inside-avoid" hidden={link.hidden}>
                   <a
                     href={link.href === "/contact" ? undefined : link.href}
                     aria-disabled={

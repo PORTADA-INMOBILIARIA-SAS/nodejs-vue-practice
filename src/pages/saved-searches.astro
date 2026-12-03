@@ -1,0 +1,190 @@
+---
+import Layout from "../layouts/Layout.astro"
+import Navbar from "../components/navbar.astro"
+---
+
+<Layout title="Mis búsquedas guardadas · Portada Inmobiliaria">
+  <Navbar />
+  <main class="saved-searches">
+    <div class="saved-searches-container">
+      <a class="saved-back" href="/search">
+        ← Volver a la búsqueda
+      </a>
+      <h1>Mis búsquedas guardadas.</h1>
+      <p class="saved-intro">
+        Consulta las búsquedas que guardaste en este navegador.
+      </p>
+      <div id="saved-searches-list" class="saved-list" aria-live="polite"></div>
+    </div>
+  </main>
+  <style>
+    .saved-searches {
+      min-height: 65vh;
+      padding: 48px 24px 80px;
+      background: #fffdf9;
+      color: #30303b;
+      font-family: Poppins, sans-serif;
+    }
+    .saved-searches-container {
+      max-width: 1264px;
+      margin: auto;
+    }
+    .saved-back {
+      font-size: 13px;
+    }
+    h1 {
+      margin: 35px 0 0;
+      font-size: clamp(30px, 4vw, 44px);
+      line-height: 1.2;
+      letter-spacing: -0.03em;
+    }
+    .saved-intro {
+      margin-top: 16px;
+      color: #777781;
+      font-size: 14px;
+    }
+    .saved-list {
+      display: grid;
+      gap: 16px;
+      margin-top: 36px;
+    }
+    :global(.saved-card) {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 24px;
+      border: 1px solid #e6e2da;
+      border-radius: 20px;
+      background: white;
+    }
+    :global(.saved-card h2) {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 500;
+    }
+    :global(.saved-card p) {
+      margin-top: 8px;
+      color: #6b6b75;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    :global(.saved-actions) {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+    :global(.saved-open) {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 44px;
+      padding: 0 18px;
+      border-radius: 12px;
+      background: #ffaaa0;
+      color: #30303b;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    :global(.saved-delete) {
+      padding: 10px;
+      border: 0;
+      background: transparent;
+      color: #5e5e68;
+      font-size: 13px;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+    :global(.saved-empty) {
+      padding: 30px;
+      border: 1px solid #e6e2da;
+      border-radius: 20px;
+      background: white;
+      color: #5e5e68;
+      font-size: 14px;
+    }
+    @media (max-width: 600px) {
+      :global(.saved-card) {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+    }
+  </style>
+  <script>
+    import { readSavedSearches, writeSavedSearches } from "../lib/savedSearches"
+    const container = document.querySelector<HTMLElement>(
+      "#saved-searches-list",
+    )
+    if (container) {
+      const render = () => {
+        const searches = readSavedSearches()
+        container.replaceChildren()
+        if (!searches.length) {
+          const empty = document.createElement("p")
+          empty.className = "saved-empty"
+          empty.textContent =
+            "Aún no tienes búsquedas guardadas. Puedes guardar una desde la página de búsqueda."
+          container.append(empty)
+          return
+        }
+        for (const search of searches) {
+          const params = new URLSearchParams(search.query)
+          const card = document.createElement("article")
+          card.className = "saved-card"
+          const details = document.createElement("div")
+          const title = document.createElement("h2")
+          title.textContent =
+            params.get("mode") === "sale" ? "Comprar" : "Arrendar"
+          const description = document.createElement("p")
+          const max = params.get("budget")
+          const min = params.get("minBudget")
+          description.textContent =
+            [
+              params.get("city"),
+              params.get("barrio"),
+              params.get("type"),
+              params.get("bedrooms") ? `${params.get("bedrooms")} alcobas` : "",
+              max
+                ? `Hasta $ ${Number(max.replace(/\D/g, "")).toLocaleString("es-CO")}`
+                : "",
+              min ? `Desde $ ${Number(min).toLocaleString("es-CO")}` : "",
+              params.get("code") ? `Código ${params.get("code")}` : "",
+            ]
+              .filter(Boolean)
+              .join(" · ") || "Todos los inmuebles"
+          details.append(title, description)
+          const actions = document.createElement("div")
+          actions.className = "saved-actions"
+          const open = document.createElement("a")
+          open.className = "saved-open"
+          open.href = `/search?${search.query}`
+          open.textContent = "Ver resultados →"
+          const remove = document.createElement("button")
+          remove.type = "button"
+          remove.className = "saved-delete"
+          remove.textContent = "Eliminar"
+          remove.setAttribute(
+            "aria-label",
+            `Eliminar búsqueda de ${description.textContent}`,
+          )
+          remove.addEventListener("click", () => {
+            if (
+              writeSavedSearches(
+                readSavedSearches().filter(
+                  (item) => item.query !== search.query,
+                ),
+              )
+            )
+              render()
+            else remove.textContent = "No se pudo eliminar"
+          })
+          actions.append(open, remove)
+          card.append(details, actions)
+          container.append(card)
+        }
+      }
+      render()
+    }
+  </script>
+</Layout>
