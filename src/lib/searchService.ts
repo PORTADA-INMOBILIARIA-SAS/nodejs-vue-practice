@@ -1,6 +1,6 @@
 import { toNumber } from "./propertyCatalog"
 import type { Mode, Property } from "./propertyCatalog"
-import { resolveLocation, resolvePropertyTypeId } from "./simiLocations"
+import { resolveSimiFilters } from "./simiCatalog"
 import {
   fetchSimiPropertiesCached as fetchSimiProperties,
   fetchPropertyByCodeCached as fetchPropertyByCode,
@@ -9,52 +9,27 @@ import { normalizeText, resolvePropertyCoordinates } from "./coordinates"
 
 export const PAGE_SIZE = 12
 
-export const PROPERTY_TYPES = [
-  "Apartamento",
-  "Casa",
-  "Apartaestudio",
-  "Local",
-  "Oficina",
-  "Consultorio",
-  "Bodega",
-  "Lote",
-  "Finca",
-  "Edificio",
-]
-
-export const PLACES = [
-  "Medellín",
-  "Laureles, Medellín",
-  "El Poblado, Medellín",
-  "Los Colores, Medellín",
-  "Belén, Medellín",
-  "Bello",
-  "Envigado",
-  "Sabaneta",
-  "La Estrella",
-  "Rionegro",
-  "Itagüí",
-  "Bogotá",
-]
-
 export const BEDROOM_OPTIONS = [
   { value: "", label: "Cualquiera" },
-  { value: "1", label: "1+" },
-  { value: "2", label: "2+" },
-  { value: "3", label: "3+" },
-  { value: "4", label: "4+" },
-]
-
-export const FEATURE_OPTIONS = [
-  { value: "", label: "Todas las características" },
+  { value: "1", label: "1" },
+  { value: "2", label: "2" },
+  { value: "3", label: "3" },
+  { value: "4", label: "4" },
+  { value: "5", label: "5 o más" },
 ]
 
 export const SORT_OPTIONS = [
   { value: "recommended", label: "Recomendados" },
-  { value: "newest", label: "Más recientes" },
   { value: "price_asc", label: "Menor precio" },
-  { value: "price_desc", label: "Mayor precio" },
+  { value: "area_desc", label: "Mayor área" },
 ]
+
+const sortProperties = (list: Property[], sort: string) =>
+  sort === "price_asc"
+    ? [...list].sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity))
+    : sort === "area_desc"
+      ? [...list].sort((a, b) => (b.area ?? 0) - (a.area ?? 0))
+      : sortWithPhotosFirst(list)
 
 const currency = new Intl.NumberFormat("es-CO")
 
@@ -74,12 +49,16 @@ export async function getSearchResults(
 
   const rawMode = read("mode", "modalidad")
   const mode: Mode = rawMode === "sale" || rawMode === "venta" ? "sale" : "rent"
-  const city = read("city", "ciudad").trim()
+  const selectedCity = read("city", "ciudad").trim()
+  const neighborhood = query.get("barrio")?.trim() ?? ""
+  const city = neighborhood
+    ? [neighborhood, selectedCity].filter(Boolean).join(", ")
+    : selectedCity
   const propertyType = read("type", "tipo").trim()
   const budget = toNumber(read("budget", "presupuesto"))
+  const minBudget = toNumber(query.get("minBudget"))
   const code = read("code", "codigo").trim()
   const bedrooms = Math.min(9, toNumber(query.get("bedrooms")))
-  const feature = query.get("feature") ?? ""
   const sort = query.get("sort") ?? "recommended"
   const favoriteCodes = (query.get("favorites") ?? "")
     .split(",")
@@ -90,15 +69,18 @@ export async function getSearchResults(
   const apiOrder =
     sort === "price_asc"
       ? { campo: "precio", order: "asc", precio: "1" }
-      : sort === "price_desc"
-        ? { campo: "precio", order: "desc", precio: "1" }
-        : { campo: "fecha", order: "desc", precio: "0" }
+      : sort === "area_desc"
+        ? { campo: "area", order: "desc", precio: "0" }
+        : sort === "price_desc"
+          ? { campo: "precio", order: "desc", precio: "1" }
+          : { campo: "fecha", order: "desc", precio: "0" }
 
   let visible: Property[] = []
   let total = 0
   let totalPages = 1
   let currentPage = requestedPage
   let loadFailed = false
+  let resolvedFilters = { cityId: 0, barrioId: 0, typeId: 0, unresolved: false }
 
   try {
     if (favoriteCodes.length > 0) {
@@ -122,12 +104,16 @@ export async function getSearchResults(
         total = 1
       }
     } else {
-      const loc = resolveLocation(city)
-      const typeId = resolvePropertyTypeId(propertyType)
-      const hasUnresolvedText = Boolean(city && loc.cityId === 0)
-      const hasFeature = Boolean(feature)
-
-      if (!hasUnresolvedText && !hasFeature) {
+      resolvedFilters = await resolveSimiFilters(
+        selectedCity,
+        neighborhood,
+        Number(query.get("barrioId")),
+        propertyType,
+      )
+      const loc = resolvedFilters
+      const typeId = loc.typeId
+      const hasUnresolvedText = loc.unresolved
+      if (!hasUnresolvedText) {
         const result = await fetchSimiProperties({
           mode,
           page: requestedPage,
@@ -136,18 +122,22 @@ export async function getSearchResults(
           barrioId: loc.barrioId,
           typeId,
           maxPrice: budget > 0 ? budget : 0,
+          minPrice: minBudget,
           bedrooms,
           campo: apiOrder.campo,
           precio: apiOrder.precio,
           order: apiOrder.order,
         })
 
-        visible = sortWithPhotosFirst(result.items)
+        visible =
+          sort === "recommended"
+            ? sortWithPhotosFirst(result.items)
+            : result.items
         total = result.totalItems
         totalPages = result.totalPages
         currentPage = requestedPage
       } else {
-        const result = await fetchSimiProperties({
+        const params = {
           mode,
           page: 1,
           perPage: 100,
@@ -155,15 +145,26 @@ export async function getSearchResults(
           barrioId: loc.barrioId,
           typeId,
           maxPrice: budget > 0 ? budget : 0,
+          minPrice: minBudget,
           bedrooms,
-        })
+        }
+        const result = await fetchSimiProperties(params)
+        const remaining = await Promise.all(
+          Array.from(
+            { length: Math.max(0, Math.min(result.totalPages, 3) - 1) },
+            (_, i) => fetchSimiProperties({ ...params, page: i + 2 }),
+          ),
+        )
 
         const placeTerms = normalizeText(city)
           .split(",")
           .map((t) => t.trim())
           .filter(Boolean)
 
-        const filtered = result.items.filter((p) => {
+        const filtered = [
+          ...result.items,
+          ...remaining.flatMap((page) => page.items),
+        ].filter((p) => {
           if (hasUnresolvedText) {
             const place = normalizeText(`${p.neighborhood} ${p.city} ${p.zone}`)
             if (placeTerms.some((t) => !place.includes(t))) return false
@@ -174,24 +175,17 @@ export async function getSearchResults(
           )
             return false
           if (budget > 0 && (p.price === null || p.price > budget)) return false
-          if (feature) {
-            if (!["furnished", "admin", "featured"].includes(feature))
-              return false
-            if (feature === "furnished" && !p.furnished) return false
-            if (feature === "admin" && !p.adminIncluded) return false
-            if (feature === "featured" && !p.featured) return false
-          }
+          if (minBudget > 0 && (p.price === null || p.price < minBudget))
+            return false
           return true
         })
 
         total = filtered.length
         totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
         currentPage = Math.min(requestedPage, totalPages)
-        visible = sortWithPhotosFirst(
-          filtered.slice(
-            (currentPage - 1) * PAGE_SIZE,
-            currentPage * PAGE_SIZE,
-          ),
+        visible = sortProperties(filtered, sort).slice(
+          (currentPage - 1) * PAGE_SIZE,
+          currentPage * PAGE_SIZE,
         )
       }
     }
@@ -204,9 +198,9 @@ export async function getSearchResults(
   let allItemsForMap: Property[] = visible
   try {
     if (isMapView && !favoriteCodes.length && !code) {
-      const loc = resolveLocation(city)
-      const typeId = resolvePropertyTypeId(propertyType)
-      const hasUnresolvedText = Boolean(city && loc.cityId === 0)
+      const loc = resolvedFilters
+      const typeId = loc.typeId
+      const hasUnresolvedText = loc.unresolved
 
       async function fetchAllPagesForCity(cityId: number): Promise<Property[]> {
         const baseParams = {
@@ -217,6 +211,7 @@ export async function getSearchResults(
           barrioId: cityId === loc.cityId ? loc.barrioId : 0,
           typeId,
           maxPrice: budget > 0 ? budget : 0,
+          minPrice: minBudget,
           bedrooms,
           campo: apiOrder.campo,
           precio: apiOrder.precio,
@@ -262,7 +257,7 @@ export async function getSearchResults(
       })
 
       if (allItems.length > 0) {
-        if (hasUnresolvedText || propertyType || budget > 0 || feature) {
+        if (hasUnresolvedText || propertyType || budget > 0 || minBudget > 0) {
           const placeTerms = normalizeText(city)
             .split(",")
             .map((t) => t.trim())
@@ -282,13 +277,7 @@ export async function getSearchResults(
               return false
             if (budget > 0 && (p.price === null || p.price > budget))
               return false
-            if (feature === "furnished" && !p.furnished) return false
-            if (feature === "admin" && !p.adminIncluded) return false
-            if (feature === "featured" && !p.featured) return false
-            if (
-              feature &&
-              !["furnished", "admin", "featured"].includes(feature)
-            )
+            if (minBudget > 0 && (p.price === null || p.price < minBudget))
               return false
             return true
           })
@@ -339,7 +328,6 @@ export async function getSearchResults(
     budget,
     code,
     bedrooms,
-    feature,
     sort,
     favoriteCodes,
     requestedPage,

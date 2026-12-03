@@ -1,106 +1,6 @@
 ---
 const RUTA_BUSQUEDA = "/search"
 const RUTA_PUBLICAR = "/promote-property"
-
-const ciudadesConBarrios = [
-  {
-    nombre: "Medellín",
-    barrios: [
-      "El Poblado",
-      "Laureles",
-      "Belén",
-      "Conquistadores",
-      "Los Colores",
-      "Estadio",
-      "Calasanz",
-      "Robledo",
-      "Buenos Aires",
-      "Boston",
-      "Castilla",
-      "Guayabal",
-      "San Javier",
-      "La América",
-      "Prado",
-    ],
-  },
-  {
-    nombre: "Envigado",
-    barrios: [
-      "La Magnolia",
-      "Zúñiga",
-      "Las Orquídeas",
-      "San Marcos",
-      "Jardines",
-      "Pontevedra",
-      "El Esmeraldal",
-      "Loma del Chocho",
-      "Loma de las Brujas",
-      "El Dorado",
-    ],
-  },
-  {
-    nombre: "Bello",
-    barrios: [
-      "Cabañas",
-      "Cabañitas",
-      "Niquía",
-      "Amazonia",
-      "Barrio Mesa",
-      "El Trapiche",
-      "Santa Ana",
-    ],
-  },
-  {
-    nombre: "Sabaneta",
-    barrios: [
-      "Aves María",
-      "Calle Larga",
-      "Calle del Banco",
-      "Carmelo",
-      "Doctor Changa",
-      "La Florida",
-      "San José",
-    ],
-  },
-  {
-    nombre: "Itagüí",
-    barrios: [
-      "Santa María",
-      "Ditaires",
-      "San Fernando",
-      "La Glorieta",
-      "La Finca",
-      "San Pío",
-    ],
-  },
-  {
-    nombre: "Rionegro",
-    barrios: ["San Antonio de Pereira", "El Porvenir", "Llanogrande"],
-  },
-  {
-    nombre: "Bogotá",
-    barrios: ["Chapinero", "Usaquén", "Cedritos", "Suba", "Teusaquillo"],
-  },
-]
-
-const presupuestos: Record<string, { valor: string; texto: string }[]> = {
-  rent: [
-    { valor: "", texto: "Sin límite" },
-    { valor: "1500000", texto: "Hasta $ 1.500.000" },
-    { valor: "2500000", texto: "Hasta $ 2.500.000" },
-    { valor: "3500000", texto: "Hasta $ 3.500.000" },
-    { valor: "5000000", texto: "Hasta $ 5.000.000" },
-    { valor: "8000000", texto: "Hasta $ 8.000.000" },
-  ],
-  sale: [
-    { valor: "", texto: "Sin límite" },
-    { valor: "200000000", texto: "Hasta $ 200.000.000" },
-    { valor: "400000000", texto: "Hasta $ 400.000.000" },
-    { valor: "600000000", texto: "Hasta $ 600.000.000" },
-    { valor: "1000000000", texto: "Hasta $ 1.000.000.000" },
-    { valor: "2000000000", texto: "Hasta $ 2.000.000.000" },
-  ],
-}
 ---
 
 <section
@@ -123,7 +23,7 @@ const presupuestos: Record<string, { valor: string; texto: string }[]> = {
 
   <!-- Tarjeta de Búsqueda Flotante -->
   <div class="relative z-10 w-full px-4 py-8 sm:px-8 lg:px-0 lg:py-0">
-    <div class="w-full max-w-[540px] rounded-[32px] bg-white px-7 py-8 shadow-2xl sm:px-10 sm:py-9 lg:ml-[8%]">
+    <div class="w-full max-w-[506px] rounded-[32px] bg-[#fffffffb] px-[29px] pt-[29px] pb-5 text-[14px] text-[#30303b] shadow-2xl lg:ml-[8%]">
       <!-- Pestañas Superiores (Nivel 1): Buscar inmuebles / Publicar mi inmueble -->
       <div class="flex items-center gap-7 border-b border-[#f0ece5]">
         <button
@@ -179,8 +79,6 @@ const presupuestos: Record<string, { valor: string; texto: string }[]> = {
         action={RUTA_BUSQUEDA}
         method="get"
         class="mt-6 flex flex-col gap-4"
-        data-ciudades={JSON.stringify(ciudadesConBarrios)}
-        data-presupuestos={JSON.stringify(presupuestos)}
       >
         <input type="hidden" name="mode" id="input-mode" value="rent" />
 
@@ -200,9 +98,7 @@ const presupuestos: Record<string, { valor: string; texto: string }[]> = {
                 name="city"
                 class="w-full appearance-none bg-transparent pr-6 text-[14.5px] font-normal text-[#1e1e24] outline-none cursor-pointer"
               >
-                {ciudadesConBarrios.map((c) => (
-                  <option value={c.nombre}>{c.nombre}</option>
-                ))}
+                <option value="">Cargando ciudades…</option>
               </select>
               <svg
                 class="pointer-events-none absolute right-0 h-4 w-4 text-[#75716b]"
@@ -232,13 +128,12 @@ const presupuestos: Record<string, { valor: string; texto: string }[]> = {
               <select
                 id="select-barrio"
                 name="barrio"
+                disabled
                 class="w-full appearance-none bg-transparent pr-6 text-[14.5px] font-normal text-[#1e1e24] outline-none cursor-pointer"
               >
                 <option value="">Todos los barrios</option>
-                {ciudadesConBarrios[0].barrios.map((b) => (
-                  <option value={b}>{b}</option>
-                ))}
               </select>
+              <input type="hidden" name="barrioId" id="hero-barrio-id" />
               <svg
                 class="pointer-events-none absolute right-0 h-4 w-4 text-[#75716b]"
                 viewBox="0 0 24 24"
@@ -272,10 +167,15 @@ const presupuestos: Record<string, { valor: string; texto: string }[]> = {
                 name="budget"
                 class="w-full appearance-none bg-transparent pr-6 text-[14.5px] font-normal text-[#1e1e24] outline-none cursor-pointer"
               >
-                {presupuestos.rent.map((p) => (
-                  <option value={p.valor}>{p.texto}</option>
-                ))}
+                <option value="">Sin límite</option>
+                <option value="1500000">$ 1.500.000</option>
+                <option value="2000000">$ 2.000.000</option>
+                <option value="3000000">$ 3.000.000</option>
+                <option value="5000000">$ 5.000.000</option>
+                <option value="8000000">$ 8.000.000</option>
+                <option value="8000000+">$ 8.000.000 o más</option>
               </select>
+              <input type="hidden" name="minBudget" id="hero-min-budget" />
               <svg
                 class="pointer-events-none absolute right-0 h-4 w-4 text-[#75716b]"
                 viewBox="0 0 24 24"
@@ -307,10 +207,11 @@ const presupuestos: Record<string, { valor: string; texto: string }[]> = {
                 class="w-full appearance-none bg-transparent pr-6 text-[14.5px] font-normal text-[#1e1e24] outline-none cursor-pointer"
               >
                 <option value="">Cualquiera</option>
-                <option value="1">1+</option>
-                <option value="2">2+</option>
-                <option value="3">3+</option>
-                <option value="4">4+</option>
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5 o más</option>
               </select>
               <svg
                 class="pointer-events-none absolute right-0 h-4 w-4 text-[#75716b]"
@@ -332,7 +233,7 @@ const presupuestos: Record<string, { valor: string; texto: string }[]> = {
         <!-- Botón Principal -->
         <button
           type="submit"
-          class="mt-2 flex h-[54px] w-full cursor-pointer items-center justify-center rounded-2xl bg-[#2e3040] text-[15px] font-medium text-white transition-colors hover:bg-[#1f212d]"
+          class="mt-2 flex h-[64px] w-full cursor-pointer items-center justify-center rounded-xl bg-[#2e3040] text-[15px] font-medium text-white transition-colors hover:bg-[#1f212d]"
         >
           Buscar inmuebles
         </button>
@@ -340,9 +241,20 @@ const presupuestos: Record<string, { valor: string; texto: string }[]> = {
         <!-- Acordeón / Enlace para buscar por código -->
         <div class="mt-2">
           <div class="flex flex-wrap items-center gap-2">
-            <span class="text-[16px] font-semibold text-[#1e1e24]">¿Tienes el código del inmueble? Búscalo aquí</span>
-            <button type="button" id="toggle-codigo" aria-expanded="false" aria-controls="box-codigo" aria-label="Mostrar búsqueda por código" class="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#2e3040] text-[22px] font-semibold text-white transition-colors hover:bg-[#1f212d] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2e3040]">
-              <span id="toggle-codigo-arrow" aria-hidden="true">+</span>
+            <span class="text-[16px] font-semibold text-[#1e1e24]">
+              ¿Tienes el código del inmueble? Búscalo aquí
+            </span>
+            <button
+              type="button"
+              id="toggle-codigo"
+              aria-expanded="false"
+              aria-controls="box-codigo"
+              aria-label="Mostrar búsqueda por código"
+              class="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#2e3040] text-[22px] font-semibold text-white transition-colors hover:bg-[#1f212d] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2e3040]"
+            >
+              <span id="toggle-codigo-arrow" aria-hidden="true">
+                +
+              </span>
             </button>
           </div>
 
@@ -351,7 +263,9 @@ const presupuestos: Record<string, { valor: string; texto: string }[]> = {
               for="input-codigo-hero"
               class="flex min-h-[82px] w-full flex-col justify-center rounded-xl border border-[#dedbe2] bg-white px-4 py-2 sm:w-[200px]"
             >
-              <span class="text-[13px] text-[#5e5e68]">Código del inmueble</span>
+              <span class="text-[13px] text-[#5e5e68]">
+                Código del inmueble
+              </span>
               <input
                 id="input-codigo-hero"
                 type="text"
@@ -379,8 +293,6 @@ const presupuestos: Record<string, { valor: string; texto: string }[]> = {
     if (!form || form.dataset.ready === "true") return
     form.dataset.ready = "true"
 
-    var ciudades = JSON.parse(form.dataset.ciudades || "[]")
-    var presupuestos = JSON.parse(form.dataset.presupuestos || "{}")
     var selectCiudad = document.getElementById("select-ciudad")
     var selectBarrio = document.getElementById("select-barrio")
     var selectPresupuesto = document.getElementById("select-presupuesto")
@@ -388,23 +300,92 @@ const presupuestos: Record<string, { valor: string; texto: string }[]> = {
     var title = document.getElementById("hero-search-title")
     var modeBtns = Array.from(document.querySelectorAll(".mode-btn"))
 
-    // Cambio de Ciudad -> actualiza lista de Barrios
+    // Ciudades y barrios se consultan en SIMI mediante las rutas del servidor.
     if (selectCiudad && selectBarrio) {
-      selectCiudad.addEventListener("change", function () {
-        var ciudadSel = selectCiudad.value
-        var match = ciudades.find(function (c) {
-          return c.nombre.toLowerCase() === ciudadSel.toLowerCase()
-        })
-        selectBarrio.innerHTML = '<option value="">Todos los barrios</option>'
-        if (match && match.barrios) {
-          match.barrios.forEach(function (b) {
-            var opt = document.createElement("option")
-            opt.value = b
-            opt.textContent = b
-            selectBarrio.appendChild(opt)
-          })
+      var barrioId = document.getElementById("hero-barrio-id")
+      var sequence = 0
+      var normalizar = function (value) {
+        return value
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase()
+          .trim()
+      }
+      var cargarBarrios = async function () {
+        var current = ++sequence
+        var cityId = selectCiudad.selectedOptions[0]?.dataset.id
+        selectBarrio.replaceChildren(new Option("Todos los barrios", ""))
+        selectBarrio.disabled = true
+        if (barrioId) barrioId.value = ""
+        if (!cityId) return
+        try {
+          var response = await fetch(
+            "/api/zones?cityId=" + encodeURIComponent(cityId),
+          )
+          var barrios = await response.json()
+          if (!response.ok || !Array.isArray(barrios))
+            throw new Error("Barrios no disponibles")
+          if (current !== sequence) return
+          barrios
+            .sort(function (a, b) {
+              return String(a.nombre).localeCompare(String(b.nombre), "es")
+            })
+            .forEach(function (b) {
+              if (!b.nombre || !b.id) return
+              var opt = new Option(b.nombre, b.nombre)
+              opt.dataset.id = String(b.id)
+              selectBarrio.add(opt)
+            })
+          selectBarrio.disabled = false
+        } catch (error) {
+          if (current === sequence)
+            selectBarrio.replaceChildren(
+              new Option("Barrios no disponibles", ""),
+            )
         }
+      }
+      selectCiudad.addEventListener("change", cargarBarrios)
+      selectBarrio.addEventListener("change", function () {
+        if (barrioId)
+          barrioId.value = selectBarrio.selectedOptions[0]?.dataset.id || ""
       })
+      fetch("/api/locations")
+        .then(function (response) {
+          if (!response.ok) throw new Error("Ciudades no disponibles")
+          return response.json()
+        })
+        .then(function (ciudades) {
+          if (!Array.isArray(ciudades))
+            throw new Error("Ciudades no disponibles")
+          var opciones = ciudades.filter(function (c) {
+            return (
+              c.id &&
+              ["medellin", "bogota"].includes(normalizar(c.nombre || ""))
+            )
+          })
+          if (!opciones.length) throw new Error("Ciudades no disponibles")
+          opciones.sort(function (a, b) {
+            return normalizar(a.nombre) === "medellin"
+              ? -1
+              : normalizar(b.nombre) === "medellin"
+                ? 1
+                : 0
+          })
+          selectCiudad.replaceChildren()
+          opciones.forEach(function (c) {
+            var nombre =
+              normalizar(c.nombre) === "bogota" ? "Bogotá" : "Medellín"
+            var opt = new Option(nombre, nombre)
+            opt.dataset.id = String(c.id)
+            selectCiudad.add(opt)
+          })
+          cargarBarrios()
+        })
+        .catch(function () {
+          selectCiudad.replaceChildren(
+            new Option("Ciudades no disponibles", ""),
+          )
+        })
     }
 
     // Cambio de Modalidad: Arrendar / Comprar
@@ -436,14 +417,24 @@ const presupuestos: Record<string, { valor: string; texto: string }[]> = {
         }
 
         // Actualizar opciones de presupuesto
-        if (selectPresupuesto && presupuestos[mode]) {
-          selectPresupuesto.innerHTML = ""
-          presupuestos[mode].forEach(function (p) {
-            var opt = document.createElement("option")
-            opt.value = p.valor
-            opt.textContent = p.texto
-            selectPresupuesto.appendChild(opt)
+        if (selectPresupuesto) {
+          var amounts =
+            mode === "sale"
+              ? [200000000, 400000000, 600000000, 1000000000, 2000000000]
+              : [1500000, 2000000, 3000000, 5000000, 8000000]
+          selectPresupuesto.replaceChildren(new Option("Sin límite", ""))
+          amounts.forEach(function (amount) {
+            selectPresupuesto.add(
+              new Option("$ " + amount.toLocaleString("es-CO"), String(amount)),
+            )
           })
+          var last = amounts[amounts.length - 1]
+          selectPresupuesto.add(
+            new Option(
+              "$ " + last.toLocaleString("es-CO") + " o más",
+              last + "+",
+            ),
+          )
         }
       })
     })
@@ -457,30 +448,40 @@ const presupuestos: Record<string, { valor: string; texto: string }[]> = {
         toggleCodigo.setAttribute("aria-expanded", String(!expanded))
         boxCodigo.hidden = expanded
         boxCodigo.classList.toggle("flex", !expanded)
-        toggleCodigo.setAttribute("aria-label", expanded ? "Mostrar búsqueda por código" : "Ocultar búsqueda por código")
+        toggleCodigo.setAttribute(
+          "aria-label",
+          expanded
+            ? "Mostrar búsqueda por código"
+            : "Ocultar búsqueda por código",
+        )
         if (toggleArrow) toggleArrow.textContent = expanded ? "+" : "−"
       })
     }
 
     // Limpieza antes de submit: si seleccionó un barrio, enviarlo como parte de la búsqueda
     form.addEventListener("submit", function () {
-      var ciudad = selectCiudad ? selectCiudad.value : ""
-      var barrio = selectBarrio ? selectBarrio.value : ""
-      if (barrio && selectCiudad) {
-        selectCiudad.value = barrio + ", " + ciudad
-      }
-
+      var minBudget = document.getElementById("hero-min-budget")
+      var lowerBound =
+        selectPresupuesto && selectPresupuesto.value.endsWith("+")
+      if (minBudget)
+        minBudget.value = lowerBound ? selectPresupuesto.value.slice(0, -1) : ""
+      if (lowerBound) selectPresupuesto.disabled = true
       // Desactivar campos vacíos para que no ensucien la URL
-      var inputs = Array.from(form.elements)
+      var inputs = Array.from(form.elements).filter(function (el) {
+        return (
+          !el.disabled &&
+          (el.tagName === "INPUT" || el.tagName === "SELECT") &&
+          !el.value
+        )
+      })
       inputs.forEach(function (el) {
-        if ((el.tagName === "INPUT" || el.tagName === "SELECT") && !el.value) {
-          el.disabled = true
-        }
+        el.disabled = true
       })
       setTimeout(function () {
         inputs.forEach(function (el) {
           el.disabled = false
         })
+        if (lowerBound) selectPresupuesto.disabled = false
       }, 100)
     })
   }

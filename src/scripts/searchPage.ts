@@ -17,6 +17,77 @@ export const saveFavorites = function (list: string[]) {
 
 let mapInstance: any = null
 let markersByCode: Record<string, any> = {}
+let searchRequest: AbortController | null = null
+
+async function refreshSearchResults(form: HTMLFormElement) {
+  const results = document.getElementById("results-content-wrapper")
+  if (!results) return
+  searchRequest?.abort()
+  const request = new AbortController()
+  searchRequest = request
+  const params = new URLSearchParams()
+  for (const [key, value] of new FormData(form)) {
+    if (typeof value === "string" && value.trim())
+      params.append(key, value.trim())
+  }
+  if (new URL(window.location.href).searchParams.get("view") === "map")
+    params.set("view", "map")
+  const url = new URL(form.action, window.location.href)
+  url.search = params.toString()
+  results.setAttribute("aria-busy", "true")
+  let notice = document.getElementById("results-update-status")
+  if (!notice) {
+    notice = document.createElement("p")
+    notice.id = "results-update-status"
+    notice.setAttribute("role", "status")
+    notice.className = "mt-4 text-sm text-[#5e5e68]"
+    results.before(notice)
+  }
+  notice.textContent = "Actualizando inmuebles…"
+  try {
+    const response = await fetch(url, {
+      signal: request.signal,
+      headers: { Accept: "text/html" },
+    })
+    if (!response.ok) throw new Error("No se pudieron cargar los resultados")
+    const html = await response.text()
+    if (request.signal.aborted) return
+    const page = new DOMParser().parseFromString(html, "text/html")
+    const newResults = page.getElementById("results-content-wrapper")
+    if (!newResults) throw new Error("No se encontraron los resultados")
+    Object.values(markersByCode).forEach((marker: any) => {
+      if (marker.map) marker.map = null
+      else if (typeof marker.setMap === "function") marker.setMap(null)
+    })
+    markersByCode = {}
+    mapInstance = null
+    results.innerHTML = newResults.innerHTML
+    const currentMapData = document.getElementById("general-map-data")
+    const newMapData = page.getElementById("general-map-data")
+    if (currentMapData && newMapData)
+      currentMapData.textContent = newMapData.textContent
+    window.history.replaceState({}, "", url)
+    notice.textContent = ""
+    initSearchPage()
+    if (
+      document.getElementById("general-map-container") &&
+      !document
+        .getElementById("general-map-container")
+        ?.classList.contains("hidden")
+    ) {
+      ;(window as any).triggerGeneralMapResize?.()
+    }
+  } catch (error) {
+    if (!request.signal.aborted)
+      notice.textContent =
+        "No pudimos actualizar los inmuebles. Inténtalo de nuevo."
+  } finally {
+    if (searchRequest === request) {
+      results.removeAttribute("aria-busy")
+      searchRequest = null
+    }
+  }
+}
 
 async function initMap() {
   const mapElement = document.getElementById("google-map") as HTMLElement | null
@@ -470,37 +541,28 @@ export function initSearchPage() {
           "budget",
         ) as HTMLInputElement | null
         if (budget) budget.value = ""
+        const minBudget = form.elements.namedItem(
+          "minBudget",
+        ) as HTMLInputElement | null
+        if (minBudget) minBudget.value = ""
+        document.getElementById("min-budget-label")?.remove()
       }
       form.requestSubmit()
     })
 
-    const cityInput = document.getElementById(
-      "f-city",
-    ) as HTMLInputElement | null
-    if (cityInput) {
-      cityInput.addEventListener("change", function () {
-        form.requestSubmit()
-      })
-    }
-
-    form.addEventListener("submit", function () {
-      const formEls = Array.from(form.elements) as HTMLElement[]
-      const emptyFields = formEls.filter(function (element) {
-        return (
-          (element instanceof HTMLInputElement ||
-            element instanceof HTMLSelectElement) &&
-          element.name !== "" &&
-          element.value.trim() === ""
-        )
-      }) as (HTMLInputElement | HTMLSelectElement)[]
-      emptyFields.forEach(function (element) {
-        element.disabled = true
-      })
-      setTimeout(function () {
-        emptyFields.forEach(function (element) {
-          element.disabled = false
-        })
-      }, 0)
+    form.addEventListener("submit", function (event) {
+      event.preventDefault()
+      const maxBudget = form.elements.namedItem(
+        "budget",
+      ) as HTMLInputElement | null
+      const minBudget = form.elements.namedItem(
+        "minBudget",
+      ) as HTMLInputElement | null
+      if (maxBudget?.value.trim() && minBudget) {
+        minBudget.value = ""
+        document.getElementById("min-budget-label")?.remove()
+      }
+      void refreshSearchResults(form)
     })
   }
 
