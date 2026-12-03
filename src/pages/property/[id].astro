@@ -107,20 +107,53 @@ const telefonoOriginal =
   ""
 
 const ubicacion = [barrio, ciudad].filter(Boolean).join(", ")
-const titular = ubicacion ? `${tipo} en ${ubicacion}` : tipo
 
 const admonIncluida =
   String(inmueble?.admonIncluida) === "1" ||
   String(inmueble?.AdmonIncluida) === "1"
 
-const medidas = [
-  { label: "Área", value: area === null ? "No informada" : `${area} m²` },
-  { label: "Alcobas", value: habitaciones ?? "No informado" },
-  { label: "Baños", value: banos ?? "No informados" },
-  { label: "Parqueaderos", value: parqueaderos ?? "No informados" },
-]
-
 const detalles = extractPropertyFeatures(inmueble)
+const tieneCuartoUtil = [
+  ...detalles,
+  ...String(descripcion).split(/[.\n;]+/),
+].some(
+  (detalle) =>
+    /\bcuarto\s+(?:de\s+)?[uú]til(?:es)?\b/i.test(detalle) &&
+    !/\b(?:sin|no tiene|no cuenta con)\s+(?:un\s+)?cuarto\s+(?:de\s+)?[uú]til(?:es)?\b/i.test(
+      detalle,
+    ),
+)
+const medidas = [
+  {
+    label: "Área",
+    value: area === null ? "No informada" : `${area} m²`,
+    icon: "M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M4 4l5 5M20 4l-5 5M20 20l-5-5M4 20l5-5",
+  },
+  {
+    label: "Alcobas",
+    value: habitaciones ?? "No informado",
+    icon: "M3 18v-7m18 7v-5a3 3 0 0 0-3-3H9v5M3 15h18M6 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z",
+  },
+  {
+    label: "Baños",
+    value: banos ?? "No informados",
+    icon: "M4 12V6a2 2 0 0 1 4 0M3 12h18v2a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5v-2ZM7 19l-1 2m11-2 1 2",
+  },
+  {
+    label: "Parqueaderos",
+    value: parqueaderos ?? "No informados",
+    icon: "M5 17h14l1-5-2-5H6l-2 5 1 5ZM4 12h16M7 17v2m10-2v2M7 14h.01M17 14h.01",
+  },
+  ...(tieneCuartoUtil
+    ? [
+        {
+          label: "Cuarto útil",
+          value: "Sí",
+          icon: "M4 20V5l8-3 8 3v15H4Zm4 0v-8h8v8M9 7h6",
+        },
+      ]
+    : []),
+]
 
 const altFoto = (i: number) => `${tipo} en ${barrio || ciudad} - foto ${i + 1}`
 ---
@@ -220,7 +253,7 @@ const altFoto = (i: number) => `${tipo} en ${barrio || ciudad} - foto ${i + 1}`
           </span>
 
           <h1 class="mt-3 text-[34px] sm:text-[24px] xl:text-[36px] font-normal leading-[1.1] tracking-[-0.025em] text-[#2b2b2b]">
-            {titular}
+            Un balcón para empezar el día.
           </h1>
 
           <div class="mt-6 mb-8 flex items-center gap-2.5 text-[14px] text-[#5c5c5c]">
@@ -241,13 +274,30 @@ const altFoto = (i: number) => `${tipo} en ${barrio || ciudad} - foto ${i + 1}`
 
           <!-- Métricas / Medidas -->
           <div class="border-y border-[#e8e3dc]">
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-y-5 py-6">
+            <div
+              class:list={[
+                "grid grid-cols-2 gap-y-5 py-6",
+                tieneCuartoUtil ? "sm:grid-cols-5" : "sm:grid-cols-4",
+              ]}
+            >
               {medidas.map((item, i) => (
                 <div
                   class={
                     i > 0 ? "sm:border-l sm:border-[#e8e3dc] sm:pl-[18px]" : ""
                   }
                 >
+                  <svg
+                    class="mb-2 h-5 w-5 text-[#6b6b6b]"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d={item.icon} />
+                  </svg>
                   <span class="block text-[13px] text-[#6b6b6b]">
                     {item.label}
                   </span>

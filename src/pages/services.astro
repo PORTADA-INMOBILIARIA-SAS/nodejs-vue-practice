@@ -23,7 +23,7 @@ const servicios = [
   {
     titulo: "Mantenimientos",
     descripcion: "Cuidamos tu inmueble con reparaciones y mantenimientos.",
-    href: "/pqrs",
+    href: "/Autogestion/",
     fondo: "bg-[#fee4df]",
     boton: "",
     icono: "wrench",
@@ -270,7 +270,8 @@ const servicios = [
 
               <div class="mt-auto pt-7">
                 <a
-                  href={s.href}
+                  href={s.href === "/contact" ? undefined : s.href}
+                  aria-disabled={s.href === "/contact" ? "true" : undefined}
                   data-mascowork-modal={s.esModalMascowork ? "true" : undefined}
                   target={s.esModalMascowork ? "_blank" : undefined}
                   rel={s.esModalMascowork ? "noopener noreferrer" : undefined}

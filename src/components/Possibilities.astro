@@ -16,7 +16,7 @@ const tarjetas = [
     texto:
       "Solicita liquidez con tu inmueble ya arrendado. El anticipo no aplica durante la vacancia.",
     enlace: "Conocer mi anticipo →",
-    href: "/promote-rent",
+    href: "/Autogestion/",
     fondo: "bg-[#fef2c9]",
     btnFondo: "bg-[#e5eff6] text-[#24507b] hover:bg-[#d6e7f4]",
   },
@@ -24,12 +24,12 @@ const tarjetas = [
 
 const accesos = [
   { texto: "Mi espacio propietario", href: "/Autogestion/" },
-  { texto: "Calcular mi primer pago", href: "/pay-antioquia" },
-  { texto: "Mantenimientos Inmobiliarios", href: "/pqrs" },
+  { texto: "Calcular mi primer pago", href: "" },
+  { texto: "Mantenimientos Inmobiliarios", href: "/Autogestion/" },
   { texto: "¿En qué va mi solicitud?", href: "/Autogestion/" },
 ]
 
-const enlaceEncabezado = { texto: "Ver financiación", href: "/pqrs" }
+const enlaceEncabezado = { texto: "Ver financiación", href: "/financing" }
 ---
 
 <section
@@ -85,7 +85,8 @@ const enlaceEncabezado = { texto: "Ver financiación", href: "/pqrs" }
     <div class="mt-8 flex flex-wrap gap-3">
       {accesos.map((a) => (
         <a
-          href={a.href}
+          href={a.href || undefined}
+          aria-disabled={!a.href ? "true" : undefined}
           class="inline-flex h-[40px] items-center rounded-full border border-slate-200 px-4 text-[12.5px] text-slate-800 transition-colors hover:border-slate-300 hover:bg-slate-50"
         >
           {a.texto} →

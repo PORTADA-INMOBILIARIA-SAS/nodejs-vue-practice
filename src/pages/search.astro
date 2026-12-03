@@ -4,10 +4,7 @@ import Navbar from "../components/navbar.astro"
 
 import {
   getSearchResults,
-  PROPERTY_TYPES,
-  PLACES,
   BEDROOM_OPTIONS,
-  FEATURE_OPTIONS,
   SORT_OPTIONS,
 } from "../lib/searchService"
 
@@ -32,7 +29,6 @@ const {
   budget,
   code,
   bedrooms,
-  feature,
   sort,
   favoriteCodes,
   visible,
@@ -72,10 +68,10 @@ Astro.response.headers.set("Cache-Control", "no-store")
   <Navbar active="search" />
 
   <main
-    class="results-page w-full bg-[#fcfbf8] text-[#2a2a33]"
+    class="results-page w-full bg-[#fffdf9] text-[#2a2a33]"
     style="--escala: 0.8"
   >
-    <div class="mx-auto w-full max-w-[1424px] px-5 pb-20 pt-10 sm:px-8">
+    <div class="mx-auto w-full max-w-[1328px] px-5 pb-20 pt-10 sm:px-8">
       <!-- Filtros y encabezado -->
       <SearchFilters
         mode={mode}
@@ -84,13 +80,9 @@ Astro.response.headers.set("Cache-Control", "no-store")
         budget={budget}
         code={code}
         bedrooms={bedrooms}
-        feature={feature}
         sort={sort}
         favoriteCodes={favoriteCodes}
-        places={PLACES}
-        propertyTypes={PROPERTY_TYPES}
         bedroomOptions={BEDROOM_OPTIONS}
-        featureOptions={FEATURE_OPTIONS}
         sortOptions={SORT_OPTIONS}
       />
 
@@ -186,7 +178,7 @@ Astro.response.headers.set("Cache-Control", "no-store")
               id="grid-view-container"
               class={isMapView ? "hidden" : "block"}
             >
-              <div class="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              <div class="mt-6 grid max-w-[1257px] grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {visible.map((property, idx) => (
                   <PropertyCard property={property} idx={idx} />
                 ))}

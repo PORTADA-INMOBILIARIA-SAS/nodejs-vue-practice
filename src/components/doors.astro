@@ -199,20 +199,6 @@ const ciudades = [
     <div class="grid grid-cols-1 overflow-hidden rounded-[28px] bg-[#f5f1ea] lg:min-h-[clamp(560px,75vh,700px)] lg:grid-cols-2">
       <div class="relative min-h-[320px]">
         <picture class="absolute inset-0 h-full w-full">
-          <source
-            media="(max-width: 640px)"
-            srcset="/img/interior-portada-480.webp"
-            type="image/webp"
-            width="480"
-            height="360"
-          />
-          <source
-            media="(max-width: 1024px)"
-            srcset="/img/interior-portada-800.webp"
-            type="image/webp"
-            width="750"
-            height="562"
-          />
           <img
             src="/img/interior-portada.webp"
             alt="Una sala luminosa, con tonos cálidos y un balcón rodeado de verde"
@@ -284,27 +270,29 @@ const ciudades = [
           </li>
         </ol>
 
-        {false && <a
-          href="/promote-property"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="mt-10 inline-flex h-[clamp(52px,6vh,65px)] w-fit items-center gap-3 rounded-xl bg-[#2e3040] px-7 text-base font-semibold text-white transition-colors hover:bg-[#1f212d]"
-        >
-          Publica tu inmueble
-          <svg
-            class="h-5 w-5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
+        {false && (
+          <a
+            href="/promote-property"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="mt-10 inline-flex h-[clamp(52px,6vh,65px)] w-fit items-center gap-3 rounded-xl bg-[#2e3040] px-7 text-base font-semibold text-white transition-colors hover:bg-[#1f212d]"
           >
-            <path d="M5 12h14"></path>
-            <path d="m12 5 7 7-7 7"></path>
-          </svg>
-        </a>}
+            Publica tu inmueble
+            <svg
+              class="h-5 w-5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5 12h14"></path>
+              <path d="m12 5 7 7-7 7"></path>
+            </svg>
+          </a>
+        )}
       </div>
     </div>
   </div>

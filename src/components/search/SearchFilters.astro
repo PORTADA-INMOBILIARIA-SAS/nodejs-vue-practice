@@ -8,13 +8,9 @@ interface Props {
   budget: number
   code: string
   bedrooms: number
-  feature: string
   sort: string
   favoriteCodes: string[]
-  places: string[]
-  propertyTypes: string[]
   bedroomOptions: { value: string; label: string }[]
-  featureOptions: { value: string; label: string }[]
   sortOptions: { value: string; label: string }[]
 }
 
@@ -25,17 +21,19 @@ const {
   budget,
   code,
   bedrooms,
-  feature,
   sort,
   favoriteCodes,
-  places,
-  propertyTypes,
   bedroomOptions,
-  featureOptions,
   sortOptions,
 } = Astro.props
 
 const currency = new Intl.NumberFormat("es-CO")
+const locationParts = city.split(",").map((part) => part.trim())
+const selectedCity =
+  locationParts.length > 1 ? locationParts[locationParts.length - 1] : city
+const neighborhood =
+  Astro.url.searchParams.get("barrio") ??
+  (locationParts.length > 1 ? locationParts[0] : "")
 const labelClass = "mb-2 block text-[14px] font-medium text-[#2a2a33]"
 const fieldClass =
   "h-14 w-full rounded-xl border border-[#e0dcd3] bg-white px-4 text-[15px] text-[#2a2a33] outline-none placeholder:text-[#8a8a94] focus:border-[#b8b3a6] transition-colors"
@@ -59,7 +57,7 @@ const smallSelectClass =
     <p class="text-[11px] font-medium uppercase tracking-[0.25em] text-[#6b6b75]">
       {favoriteCodes.length > 0 ? "Mis favoritos" : "Encuentra tu lugar"}
     </p>
-    <h1 class="mt-5 text-[length:clamp(32px,3.6vw,48px)] font-normal leading-[1.1] tracking-[-0.03em] text-[#2a2a33]">
+    <h1 class="mt-5 text-[length:clamp(32px,3.6vw,44px)] font-normal leading-[1.18] tracking-[-0.03em] text-[#30303b]">
       {favoriteCodes.length > 0
         ? "Tus inmuebles favoritos."
         : "Aquí comienza tu próximo hogar."}
@@ -116,11 +114,18 @@ const smallSelectClass =
   id="results-form"
   method="get"
   action="/search"
-  class="mt-9 block rounded-[28px] border border-[#e6e2da] bg-white p-6 shadow-sm sm:p-7"
+  class="mt-9 block w-full max-w-[1264px] rounded-[28px] border border-[#e6e2da] bg-white p-6 shadow-sm"
 >
   {code && <input type="hidden" name="code" value={code} />}
+  {Astro.url.searchParams.get("minBudget") && (
+    <input
+      type="hidden"
+      name="minBudget"
+      value={Astro.url.searchParams.get("minBudget")}
+    />
+  )}
 
-  <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-[200px_minmax(0,1fr)_270px_300px_auto] lg:items-end">
+  <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-[minmax(120px,0.8fr)_minmax(140px,1fr)_minmax(160px,1.2fr)_minmax(140px,1fr)_minmax(160px,1.2fr)_auto] lg:items-end">
     <div>
       <label for="f-mode" class={labelClass}>
         Quiero
@@ -137,23 +142,42 @@ const smallSelectClass =
 
     <div>
       <label for="f-city" class={labelClass}>
-        Ciudad o barrio
+        Ciudad
       </label>
+      <select id="f-city" name="city" class={`${fieldClass} cursor-pointer`}>
+        <option value="">Todas</option>
+        {selectedCity && (
+          <option value={selectedCity} selected>
+            {selectedCity}
+          </option>
+        )}
+      </select>
+    </div>
+
+    <div>
+      <label for="f-barrio" class={labelClass}>
+        Barrio
+      </label>
+      <select
+        id="f-barrio"
+        name="barrio"
+        data-selected={neighborhood}
+        disabled
+        class={`${fieldClass} cursor-pointer`}
+      >
+        <option value="">Todos los barrios</option>
+        {neighborhood && (
+          <option value={neighborhood} selected>
+            {neighborhood}
+          </option>
+        )}
+      </select>
       <input
-        id="f-city"
-        type="text"
-        name="city"
-        value={city}
-        list="places-list"
-        autocomplete="off"
-        placeholder="¿Dónde quieres vivir?"
-        class={fieldClass}
+        type="hidden"
+        name="barrioId"
+        id="f-barrio-id"
+        value={Astro.url.searchParams.get("barrioId") ?? ""}
       />
-      <datalist id="places-list">
-        {places.map((place) => (
-          <option value={place} />
-        ))}
-      </datalist>
     </div>
 
     <div>
@@ -162,11 +186,11 @@ const smallSelectClass =
       </label>
       <select id="f-type" name="type" class={`${fieldClass} cursor-pointer`}>
         <option value="">Todos</option>
-        {propertyTypes.map((item) => (
-          <option value={item} selected={item === propertyType}>
-            {item}
+        {propertyType && (
+          <option value={propertyType} selected>
+            {propertyType}
           </option>
-        ))}
+        )}
       </select>
     </div>
 
@@ -184,6 +208,14 @@ const smallSelectClass =
         placeholder="Sin límite"
         class={fieldClass}
       />
+      {Astro.url.searchParams.get("minBudget") && (
+        <p id="min-budget-label" class="mt-1 text-xs text-[#5e5e68]">
+          Desde ${" "}
+          {currency.format(
+            Number(Astro.url.searchParams.get("minBudget")) || 0,
+          )}
+        </p>
+      )}
     </div>
 
     <button
@@ -262,3 +294,121 @@ const smallSelectClass =
     </a>
   </div>
 </form>
+
+<script>
+  const citySelect = document.querySelector<HTMLSelectElement>("#f-city")
+  const neighborhoodSelect =
+    document.querySelector<HTMLSelectElement>("#f-barrio")
+  const neighborhoodId =
+    document.querySelector<HTMLInputElement>("#f-barrio-id")
+  const typeSelect = document.querySelector<HTMLSelectElement>("#f-type")
+  if (typeSelect) {
+    void (async () => {
+      try {
+        const response = await fetch("/api/types")
+        const data: unknown = await response.json()
+        if (!response.ok || !Array.isArray(data))
+          throw new Error("Tipos no disponibles")
+        const selected = typeSelect.value
+        typeSelect.replaceChildren(new Option("Todos", ""))
+        for (const item of data) {
+          if (typeof item?.Nombre !== "string") continue
+          const option = new Option(item.Nombre, item.Nombre)
+          option.selected = item.Nombre.toLowerCase() === selected.toLowerCase()
+          typeSelect.add(option)
+        }
+      } catch {
+        typeSelect.disabled = true
+      }
+    })()
+  }
+  if (citySelect && neighborhoodSelect && neighborhoodId) {
+    const normalize = (value: string) =>
+      value
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim()
+    let requestNumber = 0
+    const updateId = () => {
+      neighborhoodId.value =
+        neighborhoodSelect.selectedOptions[0]?.dataset.id || ""
+    }
+    const loadNeighborhoods = async (keepSelection = false) => {
+      const request = ++requestNumber
+      const selected = keepSelection ? neighborhoodSelect.value : ""
+      const selectedId = keepSelection ? neighborhoodId.value : ""
+      const cityId = citySelect.selectedOptions[0]?.dataset.id
+      neighborhoodSelect.replaceChildren(new Option("Todos los barrios", ""))
+      neighborhoodId.value = ""
+      neighborhoodSelect.disabled = true
+      if (!cityId) return
+      try {
+        const response = await fetch(
+          `/api/zones?cityId=${encodeURIComponent(cityId)}`,
+        )
+        if (!response.ok) throw new Error("Barrios no disponibles")
+        const data: unknown = await response.json()
+        if (request !== requestNumber) return
+        if (!Array.isArray(data)) throw new Error("Barrios no disponibles")
+        const barrios = data.filter(
+          (item): item is { id: string; nombre: string } =>
+            item &&
+            (typeof item.id === "string" || typeof item.id === "number") &&
+            typeof item.nombre === "string" &&
+            !!item.nombre.trim(),
+        )
+        for (const item of barrios.sort((a, b) =>
+          a.nombre.localeCompare(b.nombre, "es"),
+        )) {
+          const option = new Option(item.nombre, item.nombre)
+          option.dataset.id = String(item.id)
+          option.selected = selectedId
+            ? String(item.id) === selectedId
+            : normalize(item.nombre) === normalize(selected)
+          neighborhoodSelect.add(option)
+        }
+        neighborhoodSelect.disabled = false
+        updateId()
+      } catch {
+        if (request === requestNumber)
+          neighborhoodSelect.replaceChildren(
+            new Option("Barrios no disponibles", ""),
+          )
+      }
+    }
+    citySelect.addEventListener("change", () => {
+      void loadNeighborhoods()
+    })
+    neighborhoodSelect.addEventListener("change", updateId)
+    void (async () => {
+      try {
+        const response = await fetch("/api/locations")
+        const data: unknown = await response.json()
+        if (!response.ok || !Array.isArray(data))
+          throw new Error("Ciudades no disponibles")
+        const current = citySelect.value
+        citySelect.replaceChildren(new Option("Todas", ""))
+        for (const city of data) {
+          if (
+            !city?.id ||
+            typeof city.nombre !== "string" ||
+            !["medellin", "bogota"].includes(normalize(city.nombre))
+          )
+            continue
+          const name =
+            normalize(city.nombre) === "bogota" ? "Bogotá" : "Medellín"
+          const option = new Option(name, name)
+          option.dataset.id = String(city.id)
+          option.selected = normalize(name) === normalize(current)
+          citySelect.add(option)
+        }
+        await loadNeighborhoods(true)
+      } catch {
+        neighborhoodSelect.replaceChildren(
+          new Option("Barrios no disponibles", ""),
+        )
+      }
+    })()
+  }
+</script>

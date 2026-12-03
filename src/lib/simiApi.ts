@@ -13,10 +13,6 @@ import {
 const SIMI_BASE =
   "https://api-crinmo.azurewebsites.net/simi/v2.1.1/filtroInmueble"
 const OPERATION_ID: Record<Mode, number> = { rent: 1, sale: 5 }
-const MAX_PRICE: Record<Mode, number> = {
-  rent: 200_000_000,
-  sale: 4_000_000_000,
-}
 
 export interface SimiQueryParams {
   mode: Mode
@@ -115,10 +111,7 @@ export async function fetchSimiPropertiesCached(
   const barrioId = params.barrioId || 0
   const typeId = params.typeId || 0
   const minPrice = params.minPrice || 0
-  const maxPrice =
-    params.maxPrice && params.maxPrice > 0
-      ? params.maxPrice
-      : MAX_PRICE[params.mode]
+  const maxPrice = params.maxPrice && params.maxPrice > 0 ? params.maxPrice : 0
   const alcobas = params.bedrooms && params.bedrooms > 0 ? params.bedrooms : 0
   const campo = params.campo || "fecha"
   const precio = params.precio !== undefined ? params.precio : "0"
