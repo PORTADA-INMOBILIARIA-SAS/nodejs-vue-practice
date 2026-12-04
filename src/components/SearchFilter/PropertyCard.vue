@@ -1,7 +1,7 @@
 <template>
   <a :href="`/property/${inmueble.Codigo_Inmueble}`">
     <div
-      class="h-[450px] w-full rounded-md overflow-hidden shadow-custom bg-white apt-card cursor-pointer"
+      class="h-[450px] w-full rounded-md overflow-hidden shadow-custom bg-white apt-card cursor-pointer transition-[transform,box-shadow] duration-200 hover:-translate-y-1 hover:shadow-lg motion-reduce:transform-none motion-reduce:transition-none"
     >
       <div class="h-full w-full relative overflow-hidden">
         <div

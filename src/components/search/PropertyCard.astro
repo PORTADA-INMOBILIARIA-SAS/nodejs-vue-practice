@@ -12,7 +12,7 @@ const photoUrl = (url: string) => (url ? url.replace(/=s\d+$/, "=s640") : "")
 const currency = new Intl.NumberFormat("es-CO")
 ---
 
-<article class="overflow-hidden rounded-[22px] border border-[#e6e2da] bg-white transition-all hover:shadow-md">
+<article class="overflow-hidden rounded-[22px] border border-[#e6e2da] bg-white transition-[transform,box-shadow] duration-200 hover:-translate-y-1 hover:shadow-lg motion-reduce:transform-none motion-reduce:transition-none">
   <div class="relative aspect-[3/2] bg-[#f1eee7]">
     <a
       href={`/property/${property.code}`}

@@ -113,16 +113,40 @@ const admonIncluida =
   String(inmueble?.AdmonIncluida) === "1"
 
 const detalles = extractPropertyFeatures(inmueble)
-const tieneCuartoUtil = [
-  ...detalles,
-  ...String(descripcion).split(/[.\n;]+/),
-].some(
-  (detalle) =>
-    /\bcuarto\s+(?:de\s+)?[uú]til(?:es)?\b/i.test(detalle) &&
-    !/\b(?:sin|no tiene|no cuenta con)\s+(?:un\s+)?cuarto\s+(?:de\s+)?[uú]til(?:es)?\b/i.test(
-      detalle,
-    ),
+const cuartoUtilDato =
+  inmueble?.cuartoUtil ?? inmueble?.CuartoUtil ?? inmueble?.cuarto_util
+const cuartoUtilValor = String(cuartoUtilDato ?? "")
+  .trim()
+  .toLowerCase()
+const indicaSinCuartoUtil = detalles.some((detalle) =>
+  /^(?:sin|no tiene|no cuenta con|no dispone de)\s+(?:un\s+)?cuarto\s+(?:de\s+)?[uú]til(?:es)?$/i.test(
+    detalle.trim(),
+  ),
 )
+const indicaCuartoUtil = detalles.some((detalle) =>
+  /^cuarto\s+(?:de\s+)?[uú]til(?:es)?$/i.test(detalle.trim()),
+)
+const descripcionApi = String(
+  inmueble?.descripcionlarga ?? inmueble?.descrip ?? "",
+)
+const frasesDescripcion = descripcionApi.split(/[.\n;]+/)
+const descripcionSinCuartoUtil = frasesDescripcion.some((frase) =>
+  /\b(?:sin|no tiene|no cuenta con|no dispone de)\s+(?:un\s+)?cuarto\s+(?:de\s+)?[uú]til(?:es)?\b/i.test(
+    frase,
+  ),
+)
+const descripcionConCuartoUtil = frasesDescripcion.some((frase) =>
+  /\bcuarto\s+(?:de\s+)?[uú]til(?:es)?\b/i.test(frase),
+)
+const cuartoUtil = ["1", "si", "sí", "true"].includes(cuartoUtilValor)
+  ? "Sí"
+  : ["0", "no", "false"].includes(cuartoUtilValor)
+    ? "No"
+    : indicaSinCuartoUtil || descripcionSinCuartoUtil
+      ? "No"
+      : indicaCuartoUtil || descripcionConCuartoUtil
+        ? "Sí"
+        : "No informado"
 const medidas = [
   {
     label: "Área",
@@ -144,7 +168,7 @@ const medidas = [
     value: parqueaderos ?? "No informados",
     icon: "M5 17h14l1-5-2-5H6l-2 5 1 5ZM4 12h16M7 17v2m10-2v2M7 14h.01M17 14h.01",
   },
-  ...(tieneCuartoUtil
+  ...(cuartoUtil === "Sí"
     ? [
         {
           label: "Cuarto útil",
@@ -277,7 +301,7 @@ const altFoto = (i: number) => `${tipo} en ${barrio || ciudad} - foto ${i + 1}`
             <div
               class:list={[
                 "grid grid-cols-2 gap-y-5 py-6",
-                tieneCuartoUtil ? "sm:grid-cols-5" : "sm:grid-cols-4",
+                cuartoUtil === "Sí" ? "sm:grid-cols-5" : "sm:grid-cols-4",
               ]}
             >
               {medidas.map((item, i) => (
