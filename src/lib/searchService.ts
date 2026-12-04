@@ -109,6 +109,7 @@ export async function getSearchResults(
         neighborhood,
         Number(query.get("barrioId")),
         propertyType,
+        Number(query.get("cityId")),
       )
       const loc = resolvedFilters
       const typeId = loc.typeId
