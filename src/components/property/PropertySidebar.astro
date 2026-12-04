@@ -62,10 +62,8 @@ function getWhatsAppUrl(texto: string): string {
     )}
     <div class="mt-6 space-y-[10px]">
       <a
-        href={`https://wa.me/5742044873?text=${encodeURIComponent(`Hola, me gustaría agendar una visita para el inmueble ${codigo} en ${location}. ¿Me pueden ayudar?`)}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        class="flex h-[64px] w-full items-center justify-center gap-2.5 rounded-[14px] bg-[#ffb6ad] p-3 hover:bg-[#ffaaa0] text-[12px] font-medium text-[#30303b] transition-colors"
+        href={`/property/${encodeURIComponent(codigo)}/visit`}
+        class="flex h-[64px] w-full items-center justify-center gap-2.5 rounded-[14px] bg-[#ffb6ad] p-3 text-[12px] font-medium text-[#30303b] transition-[transform,box-shadow,background-color] duration-200 hover:-translate-y-1 hover:bg-[#ffaaa0] hover:shadow-lg active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b65b50] motion-reduce:transform-none motion-reduce:transition-none"
       >
         <span>Agendar una visita</span>
         <svg
@@ -95,12 +93,10 @@ function getWhatsAppUrl(texto: string): string {
       )}
 
       <a
-        href={getWhatsAppUrl(
-          `Hola, quiero recibir información sobre el inmueble ${codigo} en ${location}.`,
-        )}
+        href={`https://wa.me/5742044873?text=${encodeURIComponent(`Hola, estoy interesado en el inmueble con código ${codigo}.`)}`}
         target="_blank"
         rel="noopener noreferrer"
-        class="flex h-[64px] w-full items-center justify-center gap-2.5 rounded-[14px] bg-[#e3f6ea] p-3 text-[12px] font-medium text-[#1e7a45] transition-colors hover:bg-[#d5efde]"
+        class="flex h-[64px] w-full items-center justify-center gap-2.5 rounded-[14px] bg-[#e3f6ea] p-3 text-[12px] font-medium text-[#1e7a45] transition-[transform,box-shadow,background-color] duration-200 hover:-translate-y-1 hover:bg-[#d5efde] hover:shadow-lg active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1e7a45] motion-reduce:transform-none motion-reduce:transition-none"
       >
         <svg
           class="h-4 w-4"
