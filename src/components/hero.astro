@@ -81,6 +81,8 @@ const RUTA_PUBLICAR = "/promote-property"
         class="mt-6 flex flex-col gap-4"
       >
         <input type="hidden" name="mode" id="input-mode" value="rent" />
+        <input type="hidden" name="city" id="hero-city" />
+        <input type="hidden" name="cityId" id="hero-city-id" />
 
         <!-- Fila 1: Ciudad y Barrio -->
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -95,7 +97,6 @@ const RUTA_PUBLICAR = "/promote-property"
             <div class="relative flex items-center">
               <select
                 id="select-ciudad"
-                name="city"
                 class="w-full appearance-none bg-transparent pr-6 text-[14.5px] font-normal text-[#1e1e24] outline-none cursor-pointer"
               >
                 <option value="">Cargando ciudades…</option>
@@ -148,6 +149,38 @@ const RUTA_PUBLICAR = "/promote-property"
                 />
               </svg>
             </div>
+          </div>
+        </div>
+
+        <div class="flex flex-col justify-center rounded-2xl border border-[#e8e4dc] bg-white px-4 py-2.5 transition-colors focus-within:border-[#1e1e24]">
+          <label
+            for="select-municipio"
+            class="text-[11.5px] font-normal text-[#75716b]"
+          >
+            Municipio
+          </label>
+          <div class="relative flex items-center">
+            <select
+              id="select-municipio"
+              class="w-full cursor-pointer appearance-none bg-transparent pr-6 text-[14.5px] font-normal text-[#1e1e24] outline-none"
+              disabled
+            >
+              <option value="">Cargando municipios…</option>
+            </select>
+            <svg
+              class="pointer-events-none absolute right-0 h-4 w-4 text-[#75716b]"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="m6 9 6 6 6-6"
+              />
+            </svg>
           </div>
         </div>
 
@@ -299,6 +332,9 @@ const RUTA_PUBLICAR = "/promote-property"
     form.dataset.ready = "true"
 
     var selectCiudad = document.getElementById("select-ciudad")
+    var selectMunicipio = document.getElementById("select-municipio")
+    var selectedCity = document.getElementById("hero-city")
+    var selectedCityId = document.getElementById("hero-city-id")
     var selectBarrio = document.getElementById("select-barrio")
     var selectPresupuesto = document.getElementById("select-presupuesto")
     var inputMode = document.getElementById("input-mode")
@@ -306,7 +342,13 @@ const RUTA_PUBLICAR = "/promote-property"
     var modeBtns = Array.from(document.querySelectorAll(".mode-btn"))
 
     // Ciudades y barrios se consultan en SIMI mediante las rutas del servidor.
-    if (selectCiudad && selectBarrio) {
+    if (
+      selectCiudad &&
+      selectMunicipio &&
+      selectBarrio &&
+      selectedCity &&
+      selectedCityId
+    ) {
       var barrioId = document.getElementById("hero-barrio-id")
       var sequence = 0
       var normalizar = function (value) {
@@ -318,7 +360,10 @@ const RUTA_PUBLICAR = "/promote-property"
       }
       var cargarBarrios = async function () {
         var current = ++sequence
-        var cityId = selectCiudad.selectedOptions[0]?.dataset.id
+        var selected = selectMunicipio.value ? selectMunicipio : selectCiudad
+        var cityId = selected.selectedOptions[0]?.dataset.id
+        selectedCity.value = selected.value
+        selectedCityId.value = cityId || ""
         selectBarrio.replaceChildren(new Option("Todos los barrios", ""))
         selectBarrio.disabled = true
         if (barrioId) barrioId.value = ""
@@ -349,7 +394,14 @@ const RUTA_PUBLICAR = "/promote-property"
             )
         }
       }
-      selectCiudad.addEventListener("change", cargarBarrios)
+      selectCiudad.addEventListener("change", function () {
+        if (selectCiudad.value) selectMunicipio.value = ""
+        cargarBarrios()
+      })
+      selectMunicipio.addEventListener("change", function () {
+        if (selectMunicipio.value) selectCiudad.value = ""
+        cargarBarrios()
+      })
       selectBarrio.addEventListener("change", function () {
         if (barrioId)
           barrioId.value = selectBarrio.selectedOptions[0]?.dataset.id || ""
@@ -376,7 +428,7 @@ const RUTA_PUBLICAR = "/promote-property"
                 ? 1
                 : 0
           })
-          selectCiudad.replaceChildren()
+          selectCiudad.replaceChildren(new Option("Selecciona una ciudad", ""))
           opciones.forEach(function (c) {
             var nombre =
               normalizar(c.nombre) === "bogota" ? "Bogotá" : "Medellín"
@@ -384,11 +436,40 @@ const RUTA_PUBLICAR = "/promote-property"
             opt.dataset.id = String(c.id)
             selectCiudad.add(opt)
           })
+          selectCiudad.value = opciones.some(function (c) {
+            return normalizar(c.nombre) === "medellin"
+          })
+            ? "Medellín"
+            : ""
+          selectMunicipio.replaceChildren(
+            new Option("Selecciona un municipio", ""),
+          )
+          ciudades
+            .filter(function (c) {
+              return (
+                c.id &&
+                typeof c.nombre === "string" &&
+                c.nombre.trim() &&
+                !["medellin", "bogota"].includes(normalizar(c.nombre))
+              )
+            })
+            .sort(function (a, b) {
+              return a.nombre.localeCompare(b.nombre, "es")
+            })
+            .forEach(function (c) {
+              var opt = new Option(c.nombre.trim(), c.nombre.trim())
+              opt.dataset.id = String(c.id)
+              selectMunicipio.add(opt)
+            })
+          selectMunicipio.disabled = false
           cargarBarrios()
         })
         .catch(function () {
           selectCiudad.replaceChildren(
             new Option("Ciudades no disponibles", ""),
+          )
+          selectMunicipio.replaceChildren(
+            new Option("Municipios no disponibles", ""),
           )
         })
     }

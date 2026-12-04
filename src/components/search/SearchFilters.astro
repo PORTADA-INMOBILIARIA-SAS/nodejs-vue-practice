@@ -124,6 +124,13 @@ const smallSelectClass =
   class="mt-9 block w-full max-w-[1264px] rounded-[28px] border border-[#e6e2da] bg-white p-6 shadow-sm"
 >
   {code && <input type="hidden" name="code" value={code} />}
+  <input type="hidden" id="f-location" name="city" value={selectedCity} />
+  <input
+    type="hidden"
+    id="f-city-id"
+    name="cityId"
+    value={Astro.url.searchParams.get("cityId") ?? ""}
+  />
   {Astro.url.searchParams.get("minBudget") && (
     <input
       type="hidden"
@@ -132,7 +139,7 @@ const smallSelectClass =
     />
   )}
 
-  <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-[minmax(120px,0.8fr)_minmax(140px,1fr)_minmax(160px,1.2fr)_minmax(140px,1fr)_minmax(160px,1.2fr)_auto] lg:items-end">
+  <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-[repeat(6,minmax(0,1fr))_auto] lg:items-end">
     <div>
       <label for="f-mode" class={labelClass}>
         Quiero
@@ -151,13 +158,22 @@ const smallSelectClass =
       <label for="f-city" class={labelClass}>
         Ciudad
       </label>
-      <select id="f-city" name="city" class={`${fieldClass} cursor-pointer`}>
+      <select id="f-city" class={`${fieldClass} cursor-pointer`}>
         <option value="">Todas</option>
         {selectedCity && (
           <option value={selectedCity} selected>
             {selectedCity}
           </option>
         )}
+      </select>
+    </div>
+
+    <div>
+      <label for="f-municipio" class={labelClass}>
+        Municipio
+      </label>
+      <select id="f-municipio" class={`${fieldClass} cursor-pointer`} disabled>
+        <option value="">Cargando…</option>
       </select>
     </div>
 
@@ -304,6 +320,10 @@ const smallSelectClass =
 
 <script>
   const citySelect = document.querySelector<HTMLSelectElement>("#f-city")
+  const municipalitySelect =
+    document.querySelector<HTMLSelectElement>("#f-municipio")
+  const locationInput = document.querySelector<HTMLInputElement>("#f-location")
+  const cityIdInput = document.querySelector<HTMLInputElement>("#f-city-id")
   const neighborhoodSelect =
     document.querySelector<HTMLSelectElement>("#f-barrio")
   const neighborhoodId =
@@ -329,7 +349,14 @@ const smallSelectClass =
       }
     })()
   }
-  if (citySelect && neighborhoodSelect && neighborhoodId) {
+  if (
+    citySelect &&
+    municipalitySelect &&
+    locationInput &&
+    cityIdInput &&
+    neighborhoodSelect &&
+    neighborhoodId
+  ) {
     const normalize = (value: string) =>
       value
         .normalize("NFD")
@@ -345,7 +372,10 @@ const smallSelectClass =
       const request = ++requestNumber
       const selected = keepSelection ? neighborhoodSelect.value : ""
       const selectedId = keepSelection ? neighborhoodId.value : ""
-      const cityId = citySelect.selectedOptions[0]?.dataset.id
+      const active = municipalitySelect.value ? municipalitySelect : citySelect
+      const cityId = active.selectedOptions[0]?.dataset.id
+      locationInput.value = active.value
+      cityIdInput.value = cityId || ""
       neighborhoodSelect.replaceChildren(new Option("Todos los barrios", ""))
       neighborhoodId.value = ""
       neighborhoodSelect.disabled = true
@@ -385,6 +415,11 @@ const smallSelectClass =
       }
     }
     citySelect.addEventListener("change", () => {
+      if (citySelect.value) municipalitySelect.value = ""
+      void loadNeighborhoods()
+    })
+    municipalitySelect.addEventListener("change", () => {
+      if (municipalitySelect.value) citySelect.value = ""
       void loadNeighborhoods()
     })
     neighborhoodSelect.addEventListener("change", updateId)
@@ -394,24 +429,46 @@ const smallSelectClass =
         const data: unknown = await response.json()
         if (!response.ok || !Array.isArray(data))
           throw new Error("Ciudades no disponibles")
-        const current = citySelect.value
+        const current = locationInput.value
+        const currentId = cityIdInput.value
         citySelect.replaceChildren(new Option("Todas", ""))
+        municipalitySelect.replaceChildren(new Option("Todos", ""))
         for (const city of data) {
           if (
             !city?.id ||
             typeof city.nombre !== "string" ||
-            !["medellin", "bogota"].includes(normalize(city.nombre))
+            !city.nombre.trim()
           )
             continue
-          const name =
-            normalize(city.nombre) === "bogota" ? "Bogotá" : "Medellín"
+          const isCity = ["medellin", "bogota"].includes(normalize(city.nombre))
+          const name = isCity
+            ? normalize(city.nombre) === "bogota"
+              ? "Bogotá"
+              : "Medellín"
+            : city.nombre.trim()
           const option = new Option(name, name)
           option.dataset.id = String(city.id)
-          option.selected = normalize(name) === normalize(current)
-          citySelect.add(option)
+          option.selected =
+            normalize(name) === normalize(current) &&
+            (!currentId || String(city.id) === currentId)
+          ;(isCity ? citySelect : municipalitySelect).add(option)
         }
+        const sorted = Array.from(municipalitySelect.options)
+          .slice(1)
+          .sort((a, b) => a.text.localeCompare(b.text, "es"))
+        for (const option of sorted) municipalitySelect.add(option)
+        const selectedMunicipality = sorted.find(
+          (option) =>
+            normalize(option.value) === normalize(current) &&
+            (!currentId || option.dataset.id === currentId),
+        )
+        if (selectedMunicipality) selectedMunicipality.selected = true
+        municipalitySelect.disabled = false
         await loadNeighborhoods(true)
       } catch {
+        municipalitySelect.replaceChildren(
+          new Option("Municipios no disponibles", ""),
+        )
         neighborhoodSelect.replaceChildren(
           new Option("Barrios no disponibles", ""),
         )

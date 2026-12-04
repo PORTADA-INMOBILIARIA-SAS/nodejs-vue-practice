@@ -42,6 +42,7 @@ export async function resolveSimiFilters(
   neighborhood: string,
   neighborhoodId: number,
   type: string,
+  cityId: number = 0,
 ) {
   const parts = city
     .split(",")
@@ -52,9 +53,11 @@ export async function resolveSimiFilters(
   const cities = cityName
     ? await getCatalog("ciudad/idDepartamento/0", "id", "nombre")
     : []
-  const selectedCity = cities.find(
-    (item) => normalize(item.name) === normalize(cityName),
-  )
+  const selectedCity =
+    cities.find(
+      (item) =>
+        item.id === cityId && normalize(item.name) === normalize(cityName),
+    ) ?? cities.find((item) => normalize(item.name) === normalize(cityName))
   const barrios =
     selectedCity && barrioName
       ? await getCatalog(`barrios/idCiudad/${selectedCity.id}/`, "id", "nombre")
