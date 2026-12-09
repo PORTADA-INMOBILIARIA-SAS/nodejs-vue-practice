@@ -26,7 +26,7 @@ const puertas = [
     titulo: "Una oportunidad para tu inmueble",
     texto: "Publica tu propiedad en arriendo o venta y empieza con nosotros.",
     enlace: "Quiero publicar",
-    href: "#",
+    href: "/promote-property",
     fondo: "bg-[#fde3e0]",
   },
 ]
@@ -73,13 +73,9 @@ const ciudades = [
       </p>
     </div>
 
-    <div class="mt-[46px] grid grid-cols-1 divide-y divide-[#e6e2da] overflow-hidden rounded-[28px] border border-[#e6e2da] bg-white md:grid-cols-2 md:divide-x md:divide-y-0">
+    <div class="mt-[46px] grid grid-cols-1 divide-y divide-[#e6e2da] overflow-hidden rounded-[28px] border border-[#e6e2da] bg-white md:grid-cols-3 md:divide-x md:divide-y-0">
       {puertas.map((puerta) => (
-        <article
-          hidden={puerta.id === "publicar"}
-          style={puerta.id === "publicar" ? "display: none" : undefined}
-          class="group relative flex flex-col px-[34px] py-[37px] transition-colors duration-200 hover:bg-[#faf8f4]"
-        >
+        <article class="group relative flex flex-col px-[34px] py-[37px] transition-colors duration-200 hover:bg-[#faf8f4]">
           <span
             class={`flex h-[65px] w-[65px] items-center justify-center rounded-full ${puerta.fondo}`}
           >
@@ -140,8 +136,6 @@ const ciudades = [
 
           <a
             href={puerta.href}
-            hidden={puerta.id === "publicar"}
-            style={puerta.id === "publicar" ? "display: none" : undefined}
             class={`mt-auto flex items-center gap-3 pt-[34px] text-[13px] font-medium text-[#2a2a33] after:absolute after:inset-0 ${puerta.href === "#" ? "cursor-default opacity-60 pointer-events-none" : "hover:underline cursor-pointer"}`}
           >
             {puerta.enlace}
@@ -276,29 +270,27 @@ const ciudades = [
           </li>
         </ol>
 
-        {false && (
-          <a
-            href="/promote-property"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="mt-10 inline-flex h-[clamp(52px,6vh,65px)] w-fit items-center gap-3 rounded-xl bg-[#2e3040] px-7 text-base font-semibold text-white transition-colors hover:bg-[#1f212d]"
+        <a
+          href="/promote-property"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="mt-10 inline-flex h-[clamp(52px,6vh,65px)] w-fit items-center gap-3 rounded-xl bg-[#2e3040] px-7 text-base font-semibold text-white transition-colors hover:bg-[#1f212d]"
+        >
+          Publica tu inmueble
+          <svg
+            class="h-5 w-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
           >
-            Publica tu inmueble
-            <svg
-              class="h-5 w-5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M5 12h14"></path>
-              <path d="m12 5 7 7-7 7"></path>
-            </svg>
-          </a>
-        )}
+            <path d="M5 12h14"></path>
+            <path d="m12 5 7 7-7 7"></path>
+          </svg>
+        </a>
       </div>
     </div>
   </div>
