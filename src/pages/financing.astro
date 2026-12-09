@@ -48,7 +48,7 @@ const opciones = [
     <div class="contenido-calculadora mx-auto w-full max-w-[1470px] px-6 pb-12 pt-7">
       <nav
         aria-label="Ruta de navegación"
-        class="mb-10 flex items-center gap-4 text-[13px] text-[#55555e]"
+        class="mb-10 flex items-center gap-3 text-[13px] text-[#5e5e68]"
       >
         <a href="/" class="hover:underline">
           Inicio
@@ -75,33 +75,35 @@ const opciones = [
         </h2>
 
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {opciones.filter((o) => o.valor !== "mixto").map((o) => (
-            <label class="tipo-opcion relative block cursor-pointer rounded-[22px] border-2 border-[#ead9a0] bg-[#fff4d4] px-5 pb-6 pt-6 transition-colors hover:border-[#cdb66a]">
-              <div class="flex items-center gap-[15px] pr-8">
-                <input
-                  type="radio"
-                  name="modalidad"
-                  value={o.valor}
-                  checked={o.marcado}
-                  class="h-[22px] w-[22px] shrink-0 cursor-pointer accent-[#7a5c0a]"
-                />
-                <span class="text-[17px] font-medium text-[#6b5514]">
-                  {o.titulo}
-                </span>
-              </div>
-              <p class="mt-[11px] pl-[37px] text-[13px] leading-[21px] text-[#7a6f47]">
-                {o.texto}
-              </p>
-              <button
-                type="button"
-                class="absolute right-3 top-[15px] flex h-[25px] w-[25px] items-center justify-center rounded-full border border-[#7a641a] text-[12px] text-[#7a641a] transition-colors hover:bg-[#7a641a] hover:text-white"
-                title={`Más información sobre ${o.titulo}`}
-                aria-label={`Más información sobre ${o.titulo}`}
-              >
-                i
-              </button>
-            </label>
-          ))}
+          {opciones
+            .filter((o) => o.valor !== "mixto")
+            .map((o) => (
+              <label class="tipo-opcion relative block cursor-pointer rounded-[22px] border-2 border-[#ead9a0] bg-[#fff4d4] px-5 pb-6 pt-6 transition-colors hover:border-[#cdb66a]">
+                <div class="flex items-center gap-[15px] pr-8">
+                  <input
+                    type="radio"
+                    name="modalidad"
+                    value={o.valor}
+                    checked={o.marcado}
+                    class="h-[22px] w-[22px] shrink-0 cursor-pointer accent-[#7a5c0a]"
+                  />
+                  <span class="text-[17px] font-medium text-[#6b5514]">
+                    {o.titulo}
+                  </span>
+                </div>
+                <p class="mt-[11px] pl-[37px] text-[13px] leading-[21px] text-[#7a6f47]">
+                  {o.texto}
+                </p>
+                <button
+                  type="button"
+                  class="absolute right-3 top-[15px] flex h-[25px] w-[25px] items-center justify-center rounded-full border border-[#7a641a] text-[12px] text-[#7a641a] transition-colors hover:bg-[#7a641a] hover:text-white"
+                  title={`Más información sobre ${o.titulo}`}
+                  aria-label={`Más información sobre ${o.titulo}`}
+                >
+                  i
+                </button>
+              </label>
+            ))}
         </div>
 
         <div
