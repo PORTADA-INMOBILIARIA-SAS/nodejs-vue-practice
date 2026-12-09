@@ -28,7 +28,11 @@ const enlaces = [
     href: `${RUTA_BUSQUEDA}?mode=sale`,
     activo: esCompra,
   },
-  { texto: "Propietarios", href: "/#propietarios", activo: false },
+  {
+    texto: "Propietarios",
+    href: "/owners",
+    activo: Astro.url.pathname === "/owners",
+  },
   {
     texto: "Financiación",
     href: RUTA_FINANCIACION,
@@ -97,14 +101,8 @@ const alturaBarra = esDetalle ? "h-[99px]" : "h-[88px]"
       {enlaces.map((enlace) => (
         <a
           href={enlace.href}
-          hidden={
-            enlace.texto === "Propietarios" || enlace.texto === "Financiación"
-          }
-          style={
-            enlace.texto === "Propietarios" || enlace.texto === "Financiación"
-              ? "display: none"
-              : undefined
-          }
+          hidden={enlace.texto === "Financiación"}
+          style={enlace.texto === "Financiación" ? "display: none" : undefined}
           data-nav-link={enlace.texto.toLowerCase()}
           aria-current={enlace.activo ? "page" : undefined}
           class:list={[
@@ -188,13 +186,9 @@ const alturaBarra = esDetalle ? "h-[99px]" : "h-[88px]"
         {enlaces.map((enlace) => (
           <a
             href={enlace.href}
-            hidden={
-              enlace.texto === "Propietarios" || enlace.texto === "Financiación"
-            }
+            hidden={enlace.texto === "Financiación"}
             style={
-              enlace.texto === "Propietarios" || enlace.texto === "Financiación"
-                ? "display: none"
-                : undefined
+              enlace.texto === "Financiación" ? "display: none" : undefined
             }
             class="rounded-lg px-3 py-2.5 text-slate-800 hover:bg-slate-50"
           >
@@ -223,7 +217,9 @@ const alturaBarra = esDetalle ? "h-[99px]" : "h-[88px]"
 <script>
   function setupPropietarios() {
     function updatePropietariosActive() {
-      const isPropietarios = window.location.hash === "#propietarios"
+      const isPropietarios =
+        window.location.pathname === "/owners" ||
+        window.location.hash === "#propietarios"
       const propLinks = document.querySelectorAll(
         '[data-nav-link="propietarios"]',
       )
