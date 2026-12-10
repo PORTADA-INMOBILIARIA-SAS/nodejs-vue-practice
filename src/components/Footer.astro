@@ -37,8 +37,8 @@ const legalDocs = [
     href: "https://portadainmobiliaria.com/Terminos&Condiciones/Politica_Tratamiento_Datos_Personales.pdf",
   },
   {
-    label: "Políticas de Tratamiento Web",
-    href: "https://portadainmobiliaria.com/Terminos&Condiciones/POLITICAS_DE_TRATAMIENTO_WEB.pdf",
+    label: "Aviso de privacidad",
+    href: "https://portadainmobiliaria.com/Terminos&Condiciones/AVISO_DE_PRIVACIDAD.pdf",
   },
 ]
 ---
@@ -116,49 +116,25 @@ const legalDocs = [
         © {year} Portada Inmobiliaria. Todos los derechos reservados.
       </p>
 
-      <a
-        href="https://portadainmobiliaria.com/Terminos&Condiciones/Politica_Tratamiento_Datos_Personales.pdf"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="group flex items-center gap-3 border border-[#cfc7b8] hover:border-[--primary-color] rounded-xl px-4 py-3 transition-all duration-200 max-w-sm sm:max-w-none bg-[#f2ede3] hover:bg-red-50 shadow-sm"
-      >
-        <span class="flex-shrink-0 w-8 h-8 rounded-lg bg-[--primary-color] group-hover:bg-red-700 flex items-center justify-center transition-colors">
-          <svg
-            width="16"
-            height="16"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="#ffffff"
-            stroke-width="1.8"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-            />
-          </svg>
-        </span>
-        <span class="text-[12px] leading-[1.45] flex-grow text-[#2a2a33]">
-          Conoce nuestras{" "}
-          <strong class="text-[--primary-color] font-semibold">
-            Políticas de Privacidad, Tratamiento de Datos y Normatividad
-            Corporativa
-          </strong>
-        </span>
-        <svg
-          class="flex-shrink-0 w-4 h-4 text-[#c0bdb6] group-hover:text-[--primary-color] transition-colors"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          stroke-width="2"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            d="M9 5l7 7-7 7"
-          />
-        </svg>
-      </a>
+      <nav aria-label="Tratamiento de datos" class="ml-auto text-right">
+        <ul class="flex flex-wrap justify-end gap-x-5 gap-y-2 text-[13px]">
+          {legalDocs.map((doc) => (
+            <li>
+              <a
+                href={doc.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-1.5 font-medium text-[#30303b] underline decoration-[#aaa39a] underline-offset-4 transition duration-200 hover:scale-105 hover:text-[#111118] hover:decoration-[#111118] focus-visible:scale-105 focus-visible:text-[#111118] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#b54238] motion-reduce:transform-none"
+              >
+                {doc.label}
+                <span aria-hidden="true" class="text-[14px]">
+                  ↗
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
     </div>
   </div>
 </footer>
