@@ -79,13 +79,13 @@ const servicios = [
     <div class="contenido-servicios mx-auto w-full max-w-[1580px] px-6 pt-8 sm:px-10 lg:px-0 lg:pt-6">
       <nav
         aria-label="Ruta de navegación"
-        class="mb-10 flex items-center gap-3 text-[13px] text-[#5e5e68] lg:mb-[47px]"
+        class="breadcrumb-scale mb-10 flex items-center gap-3 text-[13px] text-[#5e5e68] lg:mb-[47px]"
       >
         <a href="/" class="hover:underline">
           Inicio
         </a>
         <span aria-hidden="true">/</span>
-        <span>Presentación Portada</span>
+        <span>Búsqueda Inmuebles</span>
       </nav>
 
       <section class="mb-14">
@@ -443,6 +443,9 @@ const servicios = [
     text-rendering: optimizeLegibility;
   }
   @media (min-width: 1024px) {
+    .breadcrumb-scale {
+      zoom: 1.25;
+    }
     .pagina-servicios .contenido-servicios {
       zoom: var(--escala, 1);
     }
