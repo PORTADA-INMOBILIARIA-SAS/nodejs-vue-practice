@@ -1,0 +1,7 @@
+---
+if (Astro.params.page === "actualizacion-de-datos") {
+  return Astro.rewrite("/data-update")
+}
+
+return new Response("Not found", { status: 404 })
+---
