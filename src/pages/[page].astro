@@ -3,5 +3,13 @@ if (Astro.params.page === "actualizacion-de-datos") {
   return Astro.rewrite("/data-update")
 }
 
+if (Astro.params.page === "eliminacion-de-cuentas-app") {
+  return Astro.rewrite("/account-deletion")
+}
+
+if (Astro.params.page === "aviso-de-privacidad") {
+  return Astro.rewrite("/privacy-notice")
+}
+
 return new Response("Not found", { status: 404 })
 ---
