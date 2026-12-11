@@ -36,9 +36,14 @@ const ciudades = [
   "Envigado",
   "Sabaneta",
   "Bello",
+  "La Estrella",
+  "Itagüí",
   "Rionegro",
   "Bogotá",
 ]
+
+const bogota_url =
+  "https://portadainversiones.com/busqueda/#/?gestion=Arriendo&tipoPropiedad=&ubicacion=&codigo="
 ---
 
 <style is:global>
@@ -172,7 +177,13 @@ const ciudades = [
       <div class="flex flex-wrap gap-[9px]">
         {ciudades.map((ciudad) => (
           <a
-            href={`${RUTA_BUSQUEDA}?mode=rent&city=${encodeURIComponent(ciudad)}`}
+            href={
+              ciudad === "Bogotá"
+                ? bogota_url
+                : `${RUTA_BUSQUEDA}?mode=rent&city=${encodeURIComponent(ciudad)}`
+            }
+            target={ciudad === "Bogotá" ? "_blank" : undefined}
+            rel={ciudad === "Bogotá" ? "noopener noreferrer" : undefined}
             class="flex h-9 items-center gap-1.5 rounded-full border border-[#e0dcd3] px-3.5 text-[13px] text-[#2a2a33] transition-colors hover:border-[#c9c4b8] hover:bg-[#faf8f4]"
           >
             {ciudad}
@@ -276,29 +287,26 @@ const ciudades = [
           </li>
         </ol>
 
-        {false && (
-          <a
-            href="/promote-property"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="mt-10 inline-flex h-[clamp(52px,6vh,65px)] w-fit items-center gap-3 rounded-xl bg-[#2e3040] px-7 text-base font-semibold text-white transition-colors hover:bg-[#1f212d]"
+        <button
+          type="button"
+          id="btn-consignar-inmueble"
+          class="mt-8 inline-flex h-11 w-fit cursor-pointer items-center gap-2.5 rounded-xl bg-[#2e3040] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#1f212d]"
+        >
+          Descarga la app
+          <svg
+            class="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
           >
-            Publica tu inmueble
-            <svg
-              class="h-5 w-5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M5 12h14"></path>
-              <path d="m12 5 7 7-7 7"></path>
-            </svg>
-          </a>
-        )}
+            <path d="M5 12h14"></path>
+            <path d="m12 5 7 7-7 7"></path>
+          </svg>
+        </button>
       </div>
     </div>
   </div>
@@ -308,3 +316,120 @@ const ciudades = [
   <Possibilities />
   <Process />
 </div>
+
+<div
+  id="modal-descargar-app"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="modal-descargar-app-title"
+  class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+>
+  <div class="relative w-full max-w-md rounded-2xl bg-white p-8 shadow-xl">
+    <button
+      type="button"
+      id="btn-cerrar-modal-app"
+      aria-label="Cerrar ventana"
+      class="absolute right-4 top-4 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+    >
+      <svg
+        class="h-5 w-5"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M18 6 6 18"></path>
+        <path d="m6 6 12 12"></path>
+      </svg>
+    </button>
+
+    <p class="text-[11px] font-medium uppercase tracking-[0.2em] text-slate-500">
+      App Portada
+    </p>
+    <h3
+      id="modal-descargar-app-title"
+      class="mt-2 text-2xl font-medium text-slate-900"
+    >
+      Descarga nuestra app
+    </h3>
+    <p class="mt-3 text-[14px] leading-relaxed text-slate-600">
+      Consigna tu inmueble de forma rápida y sencilla directamente desde la
+      aplicación móvil de Portada.
+    </p>
+
+    <div class="mt-6 flex flex-col gap-3 sm:flex-row">
+      <a
+        href="https://play.google.com/store/search?q=portada+inmobiliaria&c=apps"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#2e3040] px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-[#1f212d]"
+      >
+        <svg
+          class="h-4 w-4 shrink-0"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path d="M3.609 1.814 13.792 12 3.61 22.186a.996.996 0 0 1-.61-.92V2.734a1 1 0 0 1 .609-.92Zm10.89 10.893 2.302 2.302-10.937 6.333 8.635-8.635Zm3.199-3.198 2.807 1.626a1 1 0 0 1 0 1.73l-2.808 1.626L15.206 12l2.492-2.491ZM5.864 2.658 16.8 8.99l-2.302 2.302-8.634-8.634Z" />
+        </svg>
+        Google Play
+      </a>
+      <a
+        href="https://apps.apple.com/us/app/portada-inmobiliaria/id6756574428"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="flex flex-1 items-center justify-center gap-2 rounded-xl border border-[#e0dcd3] bg-white px-4 py-3 text-sm font-medium text-[#2a2a33] transition-colors hover:bg-[#faf8f4]"
+      >
+        <svg
+          class="h-4 w-4 shrink-0"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.33c.67-.81 1.12-1.94.99-3.07-.96.04-2.13.64-2.82 1.45-.61.71-1.15 1.86-1 2.96 1.08.08 2.16-.54 2.83-1.34Z" />
+        </svg>
+        App Store
+      </a>
+    </div>
+  </div>
+</div>
+
+<script>
+  const btn_consignar = document.getElementById("btn-consignar-inmueble")
+  const modal_app = document.getElementById("modal-descargar-app")
+  const btn_cerrar_modal = document.getElementById("btn-cerrar-modal-app")
+
+  function openAppModal() {
+    if (!modal_app) return
+    modal_app.classList.remove("hidden")
+    modal_app.classList.add("flex")
+  }
+
+  function closeAppModal() {
+    if (!modal_app) return
+    modal_app.classList.add("hidden")
+    modal_app.classList.remove("flex")
+  }
+
+  btn_consignar?.addEventListener("click", openAppModal)
+  btn_cerrar_modal?.addEventListener("click", closeAppModal)
+
+  modal_app?.addEventListener("click", (event) => {
+    if (event.target === modal_app) {
+      closeAppModal()
+    }
+  })
+
+  document.addEventListener("keydown", (event) => {
+    if (
+      event.key === "Escape" &&
+      modal_app &&
+      !modal_app.classList.contains("hidden")
+    ) {
+      closeAppModal()
+    }
+  })
+</script>
