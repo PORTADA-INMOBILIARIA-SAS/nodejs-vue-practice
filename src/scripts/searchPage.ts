@@ -664,6 +664,27 @@ export function initSearchPage() {
           })
 
         saveFavorites(Array.from(favorites))
+        const currentParams = new URLSearchParams(location.search)
+        if (currentParams.has("favorites") && !favorites.has(code)) {
+          currentParams.set(
+            "favorites",
+            Array.from(favorites).join(",") || "all",
+          )
+          currentParams.delete("page")
+          location.replace(`/search?${currentParams.toString()}`)
+          return
+        }
+        const visitPanel = document.getElementById("favorites-visit-panel")
+        const visitLink = document.querySelector<HTMLAnchorElement>(
+          "#favorites-visit-link",
+        )
+        if (visitPanel && visitLink) {
+          const codes = Array.from(favorites)
+          visitPanel.style.display = codes.length === 0 ? "none" : ""
+          if (codes.length > 0) {
+            visitLink.href = `/property/${encodeURIComponent(codes[0])}/visit?codes=${encodeURIComponent(codes.join(","))}`
+          }
+        }
       })
     })
 
