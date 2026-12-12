@@ -17,6 +17,80 @@ Astro.response.headers.set("Cache-Control", "no-store")
 const codigo = String(
   inmueble?.idInm || inmueble?.Codigo_Inmueble || inmueble?.idInmueble || id,
 )
+const comparedCodes = [
+  ...new Set(
+    (Astro.url.searchParams.get("codes") || "")
+      .split(",")
+      .map((code) => code.trim())
+      .filter((code) => /^[a-zA-Z0-9_-]+$/.test(code)),
+  ),
+]
+const additionalCodes = comparedCodes.includes(codigo)
+  ? comparedCodes.filter((code) => code !== codigo)
+  : []
+const additionalProperties = await Promise.all(
+  additionalCodes.map(async (code) => {
+    try {
+      const property: any = await fetchPropertyDetailCached(code)
+      if (!property)
+        return {
+          code,
+          type: "Inmueble",
+          location: "Ubicación no informada",
+          photo: "",
+          area: null,
+          bedrooms: null,
+          price: null,
+          operation: "",
+          adminIncluded: false,
+        }
+      const operation = detectPropertyOperation(property)
+      return {
+        code: String(
+          property.idInm ||
+            property.Codigo_Inmueble ||
+            property.idInmueble ||
+            code,
+        ),
+        type:
+          property.tpinmu ||
+          property.Tipo_Inmueble ||
+          property.tipoInmueble ||
+          "Inmueble",
+        location:
+          [
+            property.NombreB || property.Barrio || property.barrio,
+            property.nciudad || property.Ciudad || property.ciudad,
+          ]
+            .filter(Boolean)
+            .join(", ") || "Ubicación no informada",
+        photo: extraerFotos(property)[0] || "",
+        area: readPropertyNumber(property, "AreaConstruida", "areaConstruida"),
+        bedrooms: readPropertyNumber(property, "Alcobas", "alcobas"),
+        price: readPropertyPrice(property, operation),
+        operation,
+        adminIncluded:
+          String(property.admonIncluida ?? property.AdmonIncluida) === "1",
+      }
+    } catch {
+      return {
+        code,
+        type: "Inmueble",
+        location: "Ubicación no informada",
+        photo: "",
+        area: null,
+        bedrooms: null,
+        price: null,
+        operation: "",
+        adminIncluded: false,
+      }
+    }
+  }),
+)
+const visitCodes = [
+  codigo,
+  ...additionalProperties.map((property) => property.code),
+]
 const tipo =
   inmueble?.tpinmu ||
   inmueble?.Tipo_Inmueble ||
@@ -54,7 +128,8 @@ const admonIncluida =
         Tu próxima visita, a un clic.
       </h1>
       <p class="visit-subtitle mt-5 text-[14px] text-[#777781]">
-        Elige el día y la hora que prefieres para conocer el inmueble.
+        Elige el día y la hora que prefieres para conocer{" "}
+        {visitCodes.length > 1 ? "los inmuebles" : "el inmueble"}.
       </p>
 
       <div class="visit-layout mt-9 grid items-start gap-7 lg:grid-cols-[1.45fr_1fr]">
@@ -65,7 +140,11 @@ const admonIncluida =
           <div class="border-b-2 border-[#e99788] pb-5 text-[12px]">
             Elige tu horario
           </div>
-          <form id="visit-form" data-code={codigo}>
+          <form
+            id="visit-form"
+            data-code={codigo}
+            data-codes={JSON.stringify(visitCodes)}
+          >
             <div id="visit-step-1">
               <fieldset class="mt-9">
                 <legend class="visit-question text-[24px] leading-tight tracking-[-0.03em] sm:text-[26px]">
@@ -282,6 +361,48 @@ const admonIncluida =
               </p>
             </div>
           </div>
+          {additionalProperties.length > 0 &&
+            additionalProperties.map((property) => (
+              <div class="visit-property-info mt-7 border-t border-[#e5ddd2] pt-7">
+                {property.photo && (
+                  <img
+                    src={property.photo}
+                    alt={`Foto de ${property.type} en ${property.location}`}
+                  />
+                )}
+                <div class="min-w-0">
+                  <p>
+                    {property.code} · {property.type}
+                  </p>
+                  <h2>{property.location}</h2>
+                  <p>
+                    {[
+                      property.area !== null ? `${property.area} m²` : "",
+                      property.bedrooms !== null
+                        ? `${property.bedrooms} alcobas`
+                        : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                  <p>
+                    {property.price !== null
+                      ? `$ ${property.price.toLocaleString("es-CO")}`
+                      : "Consultar precio"}
+                  </p>
+                  <p>
+                    {property.operation === "rent"
+                      ? "Canon mensual"
+                      : property.operation === "sale"
+                        ? "Precio de venta"
+                        : "Precio"}
+                    {property.operation === "rent" && property.adminIncluded
+                      ? " · Administración incluida"
+                      : ""}
+                  </p>
+                </div>
+              </div>
+            ))}
           <div class="visit-notes mt-9 border-t border-[#e5ddd2] pt-8">
             <h2 class="text-xl font-medium">Todo listo para tu visita.</h2>
             <ul class="mt-7 space-y-5 text-sm leading-6 text-[#77716d]">
@@ -817,7 +938,12 @@ const admonIncluida =
           minute: "2-digit",
           timeZone: "UTC",
         }).format(new Date(`2000-01-01T${time.value}:00Z`))
-        const message = `Hola, soy ${name.value.trim()} y me gustaría agendar una visita.\n\nInmueble: ${form.dataset.code}\nFecha: ${dateText()}\nHora: ${selectedTime}\nCelular: +${countryCode} ${phone.value}\n\n¿Me podrían confirmar si hay disponibilidad? Muchas gracias.`
+        const codes: string[] = JSON.parse(form.dataset.codes || "[]")
+        const propertiesText =
+          codes.length > 1
+            ? `Inmuebles:\n${codes.map((code) => `- ${code}`).join("\n")}`
+            : `Inmueble: ${form.dataset.code}`
+        const message = `Hola, soy ${name.value.trim()} y me gustaría agendar ${codes.length > 1 ? "visitas" : "una visita"}.\n\n${propertiesText}\nFecha: ${dateText()}\nHora: ${selectedTime}\nCelular: +${countryCode} ${phone.value}\n\n¿Me podrían confirmar si hay disponibilidad? Muchas gracias.`
         window.open(
           `https://wa.me/5742044873?text=${encodeURIComponent(message)}`,
           "_blank",

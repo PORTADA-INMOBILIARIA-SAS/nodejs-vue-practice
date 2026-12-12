@@ -136,6 +136,22 @@ const celdaValor =
           hayInmuebles ? "block" : "hidden"
         }`}
       >
+        <div class="flex flex-wrap items-center justify-between gap-5 border-b border-[#ebe5d8] bg-[#faf7f0] px-6 py-6 sm:px-8">
+          <div>
+            <p class="text-[18px] font-semibold text-[#1e1e24]">
+              ¿Quieres conocer estos inmuebles?
+            </p>
+            <p class="mt-1 text-[14px] text-[#6b5d4d]">
+              Solicita una visita para todos los inmuebles de esta comparación.
+            </p>
+          </div>
+          <a
+            href={`/property/${encodeURIComponent(String(properties[0]?.code || ""))}/visit?codes=${encodeURIComponent(properties.map((p) => String(p.code)).join(","))}`}
+            class="compare-visit-button inline-flex min-h-[52px] items-center justify-center gap-3 rounded-2xl bg-[#ffb2aa] px-8 py-3.5 text-[15px] font-medium text-[#1e1e24]"
+          >
+            Agendar visita <span aria-hidden="true">→</span>
+          </a>
+        </div>
         <div class="overflow-x-auto">
           <table class="w-full border-collapse text-left">
             <tbody>
@@ -301,6 +317,31 @@ const celdaValor =
   .pagina-comparar * {
     font-family: "Poppins", sans-serif;
     text-rendering: optimizeLegibility;
+  }
+  .compare-visit-button {
+    transition:
+      transform 200ms ease,
+      background-color 200ms ease,
+      box-shadow 200ms ease;
+  }
+  .compare-visit-button:hover,
+  .compare-visit-button:focus-visible {
+    transform: scale(1.04);
+    background-color: #ffa198;
+    box-shadow: 0 4px 12px rgb(143 45 37 / 0.12);
+  }
+  .compare-visit-button:focus-visible {
+    outline: 3px solid #7d211b;
+    outline-offset: 4px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .compare-visit-button {
+      transition: none;
+    }
+    .compare-visit-button:hover,
+    .compare-visit-button:focus-visible {
+      transform: none;
+    }
   }
   @media (min-width: 1024px) {
     .pagina-comparar .contenido-comparar {
