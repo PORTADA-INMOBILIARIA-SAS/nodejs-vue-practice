@@ -180,11 +180,11 @@ const medidas = [
 ]
 
 const altFoto = (i: number) => `${tipo} en ${barrio || ciudad} - foto ${i + 1}`
+const ubicacionTitulo = [barrio, ciudad].filter(Boolean).join(", ")
+const seoTitle = `${tipo} ${operationLabel}${ubicacionTitulo ? ` en ${ubicacionTitulo}` : ""} - Portada Inmobiliaria`
 ---
 
-<Layout
-  title={`${tipo} en ${barrio || ciudad} · Cód. ${codigo} - Portada Inmobiliaria`}
->
+<Layout title={seoTitle}>
   <Navbar />
 
   <style is:global>
