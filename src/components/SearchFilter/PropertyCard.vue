@@ -1,5 +1,5 @@
 <template>
-  <a :href="`/property/${inmueble.Codigo_Inmueble}`">
+  <a :href="propertyUrl">
     <div
       class="h-[450px] w-full rounded-md overflow-hidden shadow-custom bg-white apt-card cursor-pointer transition-[transform,box-shadow] duration-200 hover:-translate-y-1 hover:shadow-lg motion-reduce:transform-none motion-reduce:transition-none"
     >
@@ -198,6 +198,7 @@
 
 <script setup>
 import { computed } from "vue"
+import { resolveCostCenter } from "../../lib/costCenterService"
 import {
   detectPropertyOperation,
   readPropertyNumber,
@@ -209,6 +210,11 @@ const props = defineProps({
     type: Object,
     required: true,
   },
+})
+
+const propertyUrl = computed(() => {
+  const branchId = resolveCostCenter(props.inmueble.sede)
+  return `/property/${encodeURIComponent(props.inmueble.Codigo_Inmueble)}${branchId !== undefined ? `/branch_id/${branchId}` : ""}`
 })
 
 const operation = computed(() => detectPropertyOperation(props.inmueble))

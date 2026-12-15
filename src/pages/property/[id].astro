@@ -2,6 +2,7 @@
 import Layout from "../../layouts/Layout.astro"
 import Navbar from "../../components/navbar.astro"
 import { fetchPropertyDetailCached } from "../../lib/simiApi"
+import { resolveCostCenter } from "../../lib/costCenterService"
 import {
   detectPropertyOperation,
   extractPropertyFeatures,
@@ -48,6 +49,26 @@ const tipo =
   "Inmueble"
 const ciudad = inmueble?.nciudad || inmueble?.Ciudad || inmueble?.ciudad || ""
 const barrio = inmueble?.NombreB || inmueble?.Barrio || inmueble?.barrio || ""
+const branchId = [
+  inmueble?.sede,
+  inmueble?.Sede,
+  inmueble?.sedeNombre,
+  inmueble?.nombreSede,
+]
+  .filter((value): value is string => typeof value === "string")
+  .map(resolveCostCenter)
+  .find((value) => value !== undefined)
+
+if (
+  id &&
+  branchId !== undefined &&
+  String(Astro.params.branchId ?? "") !== String(branchId)
+) {
+  return Astro.redirect(
+    `/property/${encodeURIComponent(id)}/branch_id/${branchId}${Astro.url.search}`,
+    302,
+  )
+}
 
 const latitud = Number(inmueble?.latitud) || 0
 const longitud = Number(inmueble?.longitud) || 0
@@ -422,6 +443,10 @@ const altFoto = (i: number) => `${tipo} en ${barrio || ciudad} - foto ${i + 1}`
 
         <!-- Panel lateral fijo -->
         <PropertySidebar
+          branchId={
+            Astro.params.branchId ??
+            (branchId !== undefined ? String(branchId) : undefined)
+          }
           price={formattedPrice}
           operation={operation}
           codigo={codigo}

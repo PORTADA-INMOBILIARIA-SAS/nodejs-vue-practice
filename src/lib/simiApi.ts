@@ -42,6 +42,7 @@ function normalizeRaw(raw: Record<string, unknown>): Property {
   const detectedMode = operation
   return {
     code,
+    seat: typeof raw.sede === "string" ? raw.sede : "",
     mode: detectedMode,
     type: String(raw.Tipo_Inmueble || raw.tpinmu || ""),
     city: String(raw.Ciudad || raw.nciudad || ""),
