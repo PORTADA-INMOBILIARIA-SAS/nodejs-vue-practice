@@ -6,6 +6,7 @@ import {
   fetchPropertyByCodeCached as fetchPropertyByCode,
 } from "./simiApi"
 import { normalizeText, resolvePropertyCoordinates } from "./coordinates"
+import { resolveCostCenter } from "./costCenterService"
 
 export const PAGE_SIZE = 12
 
@@ -299,6 +300,7 @@ export async function getSearchResults(
     const { lat, lng, isRealGps } = resolvePropertyCoordinates(p)
     return {
       code: p.code,
+      branchId: resolveCostCenter(p.seat),
       price: p.price,
       formattedPrice:
         p.price === null ? "Consultar" : `$ ${currency.format(p.price)}`,

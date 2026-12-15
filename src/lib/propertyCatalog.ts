@@ -15,6 +15,7 @@ export type Mode = "rent" | "sale"
 
 export type Property = {
   code: string
+  seat?: string
   mode: PropertyOperation
   type: string
   city: string
@@ -43,6 +44,7 @@ export const toNumber = (value: unknown) =>
 
 const normalizeProperty = (raw: RawProperty): Property => ({
   code: String(raw.Codigo_Inmueble ?? ""),
+  seat: typeof raw.sede === "string" ? raw.sede : "",
   mode: detectPropertyOperation(raw),
   type: String(raw.Tipo_Inmueble ?? ""),
   city: String(raw.Ciudad ?? ""),
