@@ -64,7 +64,7 @@ export class VisitService {
         email: email.trim(),
         mobile_phone: phone,
         country_code: `+${countryCode}`,
-        origin: "web",
+        origin: "pagina_web",
       })
       if (!person.response.ok || !person.result.id) {
         console.error("[book-visit] Respuesta inesperada", {
@@ -125,7 +125,7 @@ export class VisitService {
         end_time: endTime,
         branch_id: branch,
         department: operation === "sale" ? 4 : 5,
-        origin: "web",
+        origin: "pagina_web",
       })
       if (!visit.response.ok || !visit.result.success) {
         console.error("[book-visit] Respuesta inesperada", {
