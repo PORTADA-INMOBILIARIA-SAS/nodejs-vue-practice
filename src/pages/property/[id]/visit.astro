@@ -939,6 +939,28 @@ const admonIncluida =
         .toISOString()
         .slice(0, 10)
       dateInput.value = dateInput.min
+      const regularTimeOptions = Array.from(time.options).map(
+        (option) => option.cloneNode(true) as HTMLOptionElement,
+      )
+      const updateAvailableTimes = () => {
+        const selected = dateInput.value
+          ? new Date(`${dateInput.value}T12:00:00Z`).getUTCDay()
+          : -1
+        const saturday = selected === 6
+        const selectedTime = time.value
+        const options = saturday
+          ? regularTimeOptions.filter(
+              (option) =>
+                !option.value || Number(option.value.slice(0, 2)) < 12,
+            )
+          : regularTimeOptions
+        time.replaceChildren(...options.map((option) => option.cloneNode(true)))
+        time.value = options.some((option) => option.value === selectedTime)
+          ? selectedTime
+          : ""
+      }
+      dateInput.addEventListener("change", updateAvailableTimes)
+      updateAvailableTimes()
       const calendar = document.querySelector<HTMLElement>("#visit-calendar")
       const calendarDays = document.querySelector<HTMLElement>("#calendar-days")
       const calendarMonth =
@@ -985,7 +1007,10 @@ const admonIncluida =
             const button = document.createElement("button")
             button.type = "button"
             button.textContent = String(day)
-            button.disabled = value < dateInput.min || value > dateInput.max
+            button.disabled =
+              value < dateInput.min ||
+              value > dateInput.max ||
+              date.getUTCDay() === 0
             button.setAttribute(
               "aria-label",
               new Intl.DateTimeFormat("es-CO", {
@@ -999,6 +1024,7 @@ const admonIncluida =
             )
             button.addEventListener("click", () => {
               dateInput.value = value
+              updateAvailableTimes()
               renderCalendar()
               calendarDays
                 .querySelector<HTMLButtonElement>(`button[aria-pressed="true"]`)
@@ -1022,6 +1048,7 @@ const admonIncluida =
           }
           renderCalendar()
         })
+        dateInput.addEventListener("change", renderCalendar)
         renderCalendar()
         calendar.hidden = false
         dateInput.classList.add("calendar-native-hidden")
@@ -1041,7 +1068,30 @@ const admonIncluida =
           country.value === "other" ? otherCountry.value : country.value
         const codes: string[] = JSON.parse(form.dataset.codes || "[]")
         submit.disabled = true
-        result.textContent = "Registrando solicitud…"
+        result.textContent = ""
+        const progressOverlay = document.createElement("div")
+        progressOverlay.className =
+          "fixed inset-0 z-[10000] grid place-items-center bg-[#30303b]/35 p-5 backdrop-blur-[2px]"
+        progressOverlay.setAttribute("role", "presentation")
+        const progressCard = document.createElement("section")
+        progressCard.className =
+          "w-full max-w-md rounded-2xl border border-[#e8e0d7] bg-white px-8 py-9 text-center shadow-[0_20px_60px_rgba(0,0,0,0.16)]"
+        progressCard.setAttribute("role", "status")
+        progressCard.setAttribute("aria-live", "polite")
+        const spinner = document.createElement("div")
+        spinner.className =
+          "mx-auto mb-5 h-11 w-11 animate-spin rounded-full border-[3px] border-[#f4d8d3] border-t-[#e99788]"
+        spinner.setAttribute("aria-hidden", "true")
+        const progressTitle = document.createElement("h2")
+        progressTitle.className = "text-lg font-medium text-[#30303b]"
+        progressTitle.textContent = "Registrando tu solicitud"
+        const progressDescription = document.createElement("p")
+        progressDescription.className = "mt-2 text-sm text-[#777781]"
+        progressDescription.textContent =
+          "Estamos confirmando la visita. Esto puede tardar unos segundos."
+        progressCard.append(spinner, progressTitle, progressDescription)
+        progressOverlay.append(progressCard)
+        document.body.append(progressOverlay)
         const messages: string[] = []
         let uncertain = false
         for (const code of codes) {
@@ -1086,30 +1136,75 @@ const admonIncluida =
             break
           }
         }
+        progressOverlay.remove()
         result.textContent = messages.join(" ")
         if (!uncertain && completed.size === codes.length) {
-          const overlay = document.createElement("div")
-          overlay.setAttribute("role", "presentation")
-          overlay.style.cssText =
-            "position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:rgba(24,24,30,.45);padding:20px"
-          const alertBox = document.createElement("section")
-          alertBox.setAttribute("role", "alertdialog")
-          alertBox.setAttribute("aria-modal", "true")
-          alertBox.setAttribute("aria-labelledby", "visit-success-title")
-          alertBox.style.cssText =
-            "width:min(100%,420px);border-radius:20px;background:#fff;padding:28px;box-shadow:0 20px 60px rgba(0,0,0,.2);text-align:center;color:#30303b"
-          alertBox.innerHTML =
-            '<h2 id="visit-success-title" style="font-size:20px;font-weight:600">¡Visita creada!</h2><p style="margin:12px 0 22px;color:#666">Te notificaremos por correo electrónico.</p>'
-          const accept = document.createElement("button")
-          accept.type = "button"
-          accept.textContent = "Aceptar"
-          accept.style.cssText =
-            "border:0;border-radius:10px;background:#ffaaa0;padding:12px 28px;font-weight:600;cursor:pointer"
-          accept.addEventListener("click", () => overlay.remove())
-          alertBox.append(accept)
-          overlay.append(alertBox)
-          document.body.append(overlay)
-          accept.focus()
+          form.hidden = true
+          const confirmation = document.createElement("section")
+          confirmation.className =
+            "mx-auto grid min-h-[440px] w-full max-w-5xl content-center justify-items-center rounded-[24px] border border-[#e1e3d8] bg-[#f5f6ef] px-6 py-12 text-center sm:px-12"
+          confirmation.setAttribute("role", "status")
+          const check = document.createElement("div")
+          check.className =
+            "mb-6 grid h-16 w-16 place-items-center rounded-full bg-[#dcebd5] text-3xl font-medium text-[#637e5e]"
+          check.setAttribute("aria-hidden", "true")
+          check.textContent = "✓"
+          const label = document.createElement("p")
+          label.className =
+            "mb-4 text-[11px] font-medium tracking-[0.16em] text-[#73776e]"
+          label.textContent = "VISITA REGISTRADA"
+          const message = document.createElement("h2")
+          message.className =
+            "max-w-3xl text-lg font-normal leading-relaxed text-[#34343d] sm:text-[25px]"
+          message.textContent =
+            "Tu visita fue registra correctamente, te confirmaremos la misma por correo electronico"
+          const appointmentDetails = document.createElement("p")
+          appointmentDetails.className = "mt-5 text-sm text-[#777781]"
+          const appointmentDate = new Intl.DateTimeFormat("es-CO", {
+            dateStyle: "long",
+            timeZone: "UTC",
+          }).format(new Date(`${dateInput.value}T12:00:00Z`))
+          const appointmentTime =
+            time.selectedOptions[0]?.textContent?.split(" a ")[0]
+          appointmentDetails.textContent = `${appointmentDate} · ${appointmentTime || time.value}`
+          const actions = document.createElement("div")
+          actions.className =
+            "mt-7 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row"
+          const continueButton = document.createElement("button")
+          continueButton.type = "button"
+          continueButton.className =
+            "inline-flex min-h-12 items-center justify-center gap-3 rounded-xl bg-[#ffaaa0] px-6 text-sm font-medium hover:bg-[#ff958a]"
+          continueButton.textContent = "Continuar con la solicitud →"
+          continueButton.addEventListener("click", () => {
+            confirmation.remove()
+            form.reset()
+            dateInput.value = dateInput.min
+            dateInput.dispatchEvent(new Event("change"))
+            country.dispatchEvent(new Event("change"))
+            result.textContent = ""
+            completed.clear()
+            form.hidden = false
+            submit.disabled = false
+            submit.textContent = "Agendar visita →"
+            form.scrollIntoView({ behavior: "smooth", block: "start" })
+          })
+          const propertyButton = document.createElement("a")
+          propertyButton.href = window.location.pathname.replace(
+            /\/visit\/?$/,
+            "",
+          )
+          propertyButton.className =
+            "inline-flex min-h-12 items-center justify-center gap-3 rounded-xl border border-[#d9d6cc] bg-white px-6 text-sm font-medium hover:bg-[#faf9f5]"
+          propertyButton.textContent = "Ver inmueble →"
+          actions.append(continueButton, propertyButton)
+          confirmation.append(
+            check,
+            label,
+            message,
+            appointmentDetails,
+            actions,
+          )
+          form.insertAdjacentElement("afterend", confirmation)
         }
         submit.disabled = uncertain || completed.size === codes.length
         if (completed.size === codes.length)
