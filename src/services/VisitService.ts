@@ -25,6 +25,10 @@ export class VisitService {
         phone,
         countryCode,
       } = body
+      const visitDay =
+        typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)
+          ? new Date(`${date}T12:00:00Z`).getUTCDay()
+          : -1
       if (
         typeof code !== "string" ||
         !/^[\w-]{1,40}$/.test(code) ||
@@ -32,8 +36,10 @@ export class VisitService {
           (typeof branchId !== "string" || !/^\d{1,10}$/.test(branchId))) ||
         typeof date !== "string" ||
         !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+        visitDay === 0 ||
         typeof time !== "string" ||
         !/^(0[8-9]|1[0-6]):00$/.test(time) ||
+        (visitDay === 6 && Number(time.slice(0, 2)) >= 12) ||
         typeof name !== "string" ||
         !name.trim() ||
         name.length > 150 ||
