@@ -54,17 +54,25 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue"
+import { ref, onMounted, watch } from "vue"
 import PropertyCard from "./PropertyCard.vue"
+import { useStore } from "@nanostores/vue"
+import { filtros } from "../../store/filterStore"
 
 const lista_inmuebles = ref([])
+const $filtros = useStore(filtros)
 const is_loading = ref(false)
 const current_page = ref(1)
 const total_pages = ref(1)
 const hay_inmuebles = ref(0)
 const displayed_pages = ref([])
+let activeRequest = null
 
 const fetchData = async (target_page = 1) => {
+  activeRequest?.abort()
+  const requestController = new AbortController()
+  activeRequest = requestController
+
   try {
     is_loading.value = true
 
@@ -91,9 +99,18 @@ const fetchData = async (target_page = 1) => {
     query_params.set("tipoInm", tipo_inmueble)
     query_params.set("ciudad", ubicacion_inmueble)
     query_params.set("codigo", codigo_inmueble)
+    query_params.set(
+      "valmin",
+      String(Math.max(0, Math.trunc(Number($filtros.value.valmin) || 0))),
+    )
+    query_params.set(
+      "valmax",
+      String(Math.max(0, Math.trunc(Number($filtros.value.valmax) || 0))),
+    )
 
     const response_api = await fetch(
       `/api/propertiesFilter?${query_params.toString()}`,
+      { signal: requestController.signal },
     )
 
     if (!response_api.ok) {
@@ -111,10 +128,14 @@ const fetchData = async (target_page = 1) => {
 
     displayed_pages.value = calculateDisplayedPages(target_page)
   } catch (error) {
+    if (error.name === "AbortError") return
     console.error("Error cargando inmuebles:", error.message)
     hay_inmuebles.value = 0
   } finally {
-    is_loading.value = false
+    if (activeRequest === requestController) {
+      activeRequest = null
+      is_loading.value = false
+    }
   }
 }
 
@@ -149,6 +170,14 @@ const calculateDisplayedPages = (target_page) => {
 onMounted(() => {
   fetchData(current_page.value)
 })
+
+watch(
+  () => [$filtros.value.valmin, $filtros.value.valmax],
+  () => {
+    current_page.value = 1
+    fetchData(1)
+  },
+)
 
 const changePage = (new_page) => {
   if (

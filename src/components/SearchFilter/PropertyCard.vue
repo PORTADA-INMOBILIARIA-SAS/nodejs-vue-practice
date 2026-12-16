@@ -56,15 +56,7 @@
             <div
               class="md:text-xl w-full absolute bottom-12 text-inmueble px-4 left-0 text-center text-balance"
             >
-              <span>{{
-                inmueble.Tipo_Inmueble +
-                " en " +
-                inmueble.Ciudad +
-                " " +
-                inmueble.Departamento +
-                ", Barrio " +
-                inmueble.Barrio
-              }}</span>
+              <span>{{ cardTitle }}</span>
             </div>
             <div
               class="text-base font-light h-20 w-full justify-center items-center text-center gap-4 pb-3 info-inmueble"
@@ -204,6 +196,7 @@ import {
   readPropertyNumber,
   readPropertyPrice,
 } from "../../lib/propertyDetail"
+import { buildPropertyCardTitle } from "../../lib/propertyTitle"
 
 const props = defineProps({
   inmueble: {
@@ -224,6 +217,16 @@ const operationLabel = computed(() =>
     : operation.value === "rent"
       ? "Arriendo"
       : "Operación no informada",
+)
+const cardTitle = computed(() =>
+  buildPropertyCardTitle({
+    type: props.inmueble.Tipo_Inmueble,
+    gestion: props.inmueble.Gestion,
+    operation: operation.value,
+    neighborhood: props.inmueble.Barrio,
+    seat: props.inmueble.sede,
+    city: props.inmueble.Ciudad,
+  }),
 )
 const price = computed(() => readPropertyPrice(props.inmueble, operation.value))
 const priceLabel = computed(() =>

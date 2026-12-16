@@ -5,7 +5,8 @@ interface Props {
   mode: Mode
   city: string
   propertyType: string
-  budget: number
+  valmax: number
+  valmin: number
   code: string
   bedrooms: number
   sort: string
@@ -18,7 +19,8 @@ const {
   mode,
   city,
   propertyType,
-  budget,
+  valmax,
+  valmin,
   code,
   bedrooms,
   sort,
@@ -28,6 +30,20 @@ const {
 } = Astro.props
 
 const currency = new Intl.NumberFormat("es-CO")
+const priceFloor = mode === "sale" ? 100_000_000 : 800_000
+const priceLimit = mode === "sale" ? 4_000_000_000 : 15_000_000
+const priceStep = mode === "sale" ? 1_000_000 : 100_000
+const requestedMinBudget = Math.min(
+  Math.max(valmin, priceFloor),
+  priceLimit - priceStep,
+)
+const requestedMaxBudget = Math.min(
+  valmax > 0 ? valmax : priceLimit,
+  priceLimit,
+)
+const hasValidPriceRange = requestedMaxBudget - requestedMinBudget > priceStep
+const initialMinBudget = hasValidPriceRange ? requestedMinBudget : priceFloor
+const initialMaxBudget = hasValidPriceRange ? requestedMaxBudget : priceLimit
 const locationParts = city.split(",").map((part) => part.trim())
 const selectedCity =
   locationParts.length > 1 ? locationParts[locationParts.length - 1] : city
@@ -143,15 +159,7 @@ const smallSelectClass =
     name="cityId"
     value={Astro.url.searchParams.get("cityId") ?? ""}
   />
-  {Astro.url.searchParams.get("minBudget") && (
-    <input
-      type="hidden"
-      name="minBudget"
-      value={Astro.url.searchParams.get("minBudget")}
-    />
-  )}
-
-  <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-[repeat(6,minmax(0,1fr))_auto] lg:items-end">
+  <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-[repeat(5,minmax(0,1fr))_minmax(220px,1.5fr)_auto] lg:items-end">
     <div>
       <label for="f-mode" class={labelClass}>
         Quiero
@@ -230,27 +238,108 @@ const smallSelectClass =
     </div>
 
     <div>
-      <label for="f-budget" class={labelClass}>
-        Presupuesto máximo · COP
+      <label id="price-range-label" class={labelClass}>
+        Rango de precio · COP
       </label>
-      <input
-        id="f-budget"
-        type="text"
-        name="budget"
-        value={budget ? currency.format(budget) : ""}
-        inputmode="numeric"
-        autocomplete="off"
-        placeholder="Sin límite"
-        class={fieldClass}
-      />
-      {Astro.url.searchParams.get("minBudget") && (
-        <p id="min-budget-label" class="mt-1 text-xs text-[#5e5e68]">
-          Desde ${" "}
-          {currency.format(
-            Number(Astro.url.searchParams.get("minBudget")) || 0,
-          )}
-        </p>
-      )}
+      <div class="flex items-center justify-between text-[11px] text-[#777781]">
+        <span>
+          Desde{" "}
+          <strong id="f-min-budget-value" class="font-medium text-[#30303b]">
+            $ {currency.format(initialMinBudget)}
+          </strong>
+        </span>
+        <span>
+          Hasta{" "}
+          <strong id="f-budget-value" class="font-medium text-[#30303b]">
+            $ {currency.format(initialMaxBudget)}
+          </strong>
+        </span>
+      </div>
+      <div
+        id="price-range"
+        role="group"
+        aria-labelledby="price-range-label"
+        class="relative mt-3 h-7"
+        data-floor={priceFloor}
+        data-limit={priceLimit}
+        data-step={priceStep}
+      >
+        <div class="absolute left-0 right-0 top-[11px] h-1.5 rounded-full bg-[#e9e5dd]"></div>
+        <div
+          id="price-range-fill"
+          class="absolute top-[11px] h-1.5 rounded-full bg-[#f2a198]"
+        ></div>
+        <input
+          id="f-min-budget"
+          class="price-range-input"
+          type="range"
+          name="valmin"
+          min={priceFloor}
+          max={initialMaxBudget - priceStep}
+          step={priceStep}
+          value={initialMinBudget}
+          aria-label="Precio mínimo"
+        />
+        <input
+          id="f-budget"
+          class="price-range-input"
+          type="range"
+          name="valmax"
+          min={initialMinBudget + priceStep}
+          max={priceLimit}
+          step={priceStep}
+          value={initialMaxBudget}
+          aria-label="Precio máximo"
+        />
+      </div>
+      <p class="mt-1 text-[10px] text-[#777781]">
+        {mode === "rent"
+          ? "Arriendo: de $800.000 a $15.000.000"
+          : "Compra: de $100.000.000 a $4.000.000.000"}
+      </p>
+      <style>
+        .price-range-input {
+          position: absolute;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: 28px;
+          margin: 0;
+          appearance: none;
+          background: transparent;
+          pointer-events: none;
+        }
+        .price-range-input::-webkit-slider-runnable-track {
+          height: 28px;
+          background: transparent;
+        }
+        .price-range-input::-moz-range-track {
+          height: 28px;
+          background: transparent;
+        }
+        .price-range-input::-webkit-slider-thumb {
+          width: 18px;
+          height: 18px;
+          margin-top: 5px;
+          appearance: none;
+          border: 2px solid #fff;
+          border-radius: 50%;
+          background: #e99788;
+          box-shadow: 0 1px 5px #0002;
+          pointer-events: auto;
+          cursor: grab;
+        }
+        .price-range-input::-moz-range-thumb {
+          width: 14px;
+          height: 14px;
+          border: 2px solid #fff;
+          border-radius: 50%;
+          background: #e99788;
+          box-shadow: 0 1px 5px #0002;
+          pointer-events: auto;
+          cursor: grab;
+        }
+      </style>
     </div>
 
     <button
@@ -341,6 +430,93 @@ const smallSelectClass =
   const neighborhoodId =
     document.querySelector<HTMLInputElement>("#f-barrio-id")
   const typeSelect = document.querySelector<HTMLSelectElement>("#f-type")
+  const priceRange = document.querySelector<HTMLElement>("#price-range")
+  const minPriceInput =
+    document.querySelector<HTMLInputElement>("#f-min-budget")
+  const maxPriceInput = document.querySelector<HTMLInputElement>("#f-budget")
+  const minPriceLabel = document.querySelector<HTMLElement>(
+    "#f-min-budget-value",
+  )
+  const maxPriceLabel = document.querySelector<HTMLElement>("#f-budget-value")
+  const priceRangeFill =
+    document.querySelector<HTMLElement>("#price-range-fill")
+  const resultsForm = document.querySelector<HTMLFormElement>("#results-form")
+  const modeInput = document.querySelector<HTMLSelectElement>("#f-mode")
+  if (
+    priceRange &&
+    minPriceInput &&
+    maxPriceInput &&
+    minPriceLabel &&
+    maxPriceLabel &&
+    priceRangeFill
+  ) {
+    let floor = Number(priceRange.dataset.floor)
+    let limit = Number(priceRange.dataset.limit)
+    let step = Number(priceRange.dataset.step)
+    const formatPrice = (price: number) =>
+      `$ ${new Intl.NumberFormat("es-CO").format(price)}`
+    let priceSearchTimer = 0
+    const cancelQueuedPriceSearch = () => {
+      window.clearTimeout(priceSearchTimer)
+    }
+    const queuePriceSearch = () => {
+      cancelQueuedPriceSearch()
+      if (!resultsForm) return
+      priceSearchTimer = window.setTimeout(() => {
+        resultsForm.requestSubmit()
+      }, 1200)
+    }
+    const updatePriceRange = (changed?: "min" | "max") => {
+      let min = Math.max(floor, Number(minPriceInput.value))
+      let max = Math.min(limit, Number(maxPriceInput.value))
+      if (min + step > max) {
+        if (changed === "min") min = max - step
+        else if (changed === "max") max = min + step
+        else {
+          min = floor
+          max = limit
+        }
+      }
+      min = Math.max(floor, min)
+      max = Math.min(limit, max)
+      minPriceInput.value = String(min)
+      maxPriceInput.value = String(max)
+      minPriceInput.max = String(max - step)
+      maxPriceInput.min = String(min + step)
+      minPriceLabel.textContent = formatPrice(min)
+      maxPriceLabel.textContent = formatPrice(max)
+      const span = limit - floor
+      priceRangeFill.style.left = `${((min - floor) / span) * 100}%`
+      priceRangeFill.style.width = `${((max - min) / span) * 100}%`
+    }
+    for (const [input, side] of [
+      [minPriceInput, "min"],
+      [maxPriceInput, "max"],
+    ] as const) {
+      input.addEventListener("input", () => updatePriceRange(side))
+      input.addEventListener("change", queuePriceSearch)
+      input.addEventListener("pointerdown", cancelQueuedPriceSearch)
+      input.addEventListener("keydown", cancelQueuedPriceSearch)
+    }
+    updatePriceRange()
+    modeInput?.addEventListener("change", () => {
+      floor = modeInput.value === "sale" ? 100_000_000 : 800_000
+      limit = modeInput.value === "sale" ? 4_000_000_000 : 15_000_000
+      step = modeInput.value === "sale" ? 1_000_000 : 100_000
+      priceRange.dataset.floor = String(floor)
+      priceRange.dataset.limit = String(limit)
+      priceRange.dataset.step = String(step)
+      minPriceInput.min = String(floor)
+      minPriceInput.max = String(limit - step)
+      minPriceInput.step = String(step)
+      maxPriceInput.min = String(floor + step)
+      maxPriceInput.max = String(limit)
+      maxPriceInput.step = String(step)
+      minPriceInput.value = String(floor)
+      maxPriceInput.value = String(limit)
+      updatePriceRange()
+    })
+  }
   if (typeSelect) {
     void (async () => {
       try {

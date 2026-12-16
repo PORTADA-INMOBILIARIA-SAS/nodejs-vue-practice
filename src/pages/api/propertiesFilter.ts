@@ -1,19 +1,8 @@
 import type { APIRoute } from "astro"
 import { decodePropertyPayload } from "../../lib/propertyDetail"
 
-let lastController: AbortController | null = null
-
 export const GET: APIRoute = async ({ request }) => {
-  let currentController = new AbortController()
-
   try {
-    // Cancela la solicitud anterior si hay una nueva solicitud en curso
-    if (lastController) {
-      lastController.abort()
-    }
-
-    lastController = currentController
-
     // Obtener los parámetros de consulta de la solicitud
     const queryParams = new URL(request.url).searchParams
 
@@ -46,6 +35,13 @@ export const GET: APIRoute = async ({ request }) => {
       ;(defaultParams as Record<string, string>)[param] = value
     }
 
+    const integerPrice = (param: "valmin" | "valmax") => {
+      const value = Number(queryParams.get(param))
+      return Number.isSafeInteger(value) && value >= 0 ? String(value) : "0"
+    }
+    defaultParams.valmin = integerPrice("valmin")
+    defaultParams.valmax = integerPrice("valmax")
+
     // Convertir el objeto de parámetros en la ruta que espera la API
     const paramString = Object.entries(defaultParams)
       .map(([key, value]) => `${key}/${value}`)
@@ -55,7 +51,7 @@ export const GET: APIRoute = async ({ request }) => {
 
     // Solicitud a la API (sin cabecera de autorización)
     const response = await fetch(url, {
-      signal: currentController.signal,
+      signal: request.signal,
     })
 
     if (!response.ok) {
@@ -77,8 +73,5 @@ export const GET: APIRoute = async ({ request }) => {
         "Content-Type": "text/plain",
       },
     })
-  } finally {
-    // Limpia la referencia al controlador actual
-    lastController = null
   }
 }

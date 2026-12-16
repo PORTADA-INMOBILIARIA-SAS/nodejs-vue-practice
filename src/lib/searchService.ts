@@ -1,4 +1,4 @@
-import { toNumber } from "./propertyCatalog"
+import { deduplicatePropertyCopies, toNumber } from "./propertyCatalog"
 import type { Mode, Property } from "./propertyCatalog"
 import { resolveSimiFilters } from "./simiCatalog"
 import {
@@ -44,6 +44,7 @@ const sortWithPhotosFirst = (list: Property[]) =>
 export async function getSearchResults(
   query: URLSearchParams,
   isMapView: boolean = false,
+  requestSignal?: AbortSignal,
 ) {
   const read = (name: string, legacyName: string) =>
     query.get(name) ?? query.get(legacyName) ?? ""
@@ -56,8 +57,8 @@ export async function getSearchResults(
     ? [neighborhood, selectedCity].filter(Boolean).join(", ")
     : selectedCity
   const propertyType = read("type", "tipo").trim()
-  const budget = toNumber(read("budget", "presupuesto"))
-  const minBudget = toNumber(query.get("minBudget"))
+  const valmax = toNumber(query.get("valmax") ?? read("budget", "presupuesto"))
+  const valmin = toNumber(query.get("valmin") ?? query.get("minBudget"))
   const code = read("code", "codigo").trim()
   const bedrooms = Math.min(9, toNumber(query.get("bedrooms")))
   const sort = query.get("sort") ?? "recommended"
@@ -116,28 +117,50 @@ export async function getSearchResults(
       const typeId = loc.typeId
       const hasUnresolvedText = loc.unresolved
       if (!hasUnresolvedText) {
-        const result = await fetchSimiProperties({
+        const params = {
           mode,
-          page: requestedPage,
+          page: 1,
           perPage: PAGE_SIZE,
           cityId: loc.cityId,
           barrioId: loc.barrioId,
           typeId,
-          maxPrice: budget > 0 ? budget : 0,
-          minPrice: minBudget,
+          valmax,
+          valmin,
           bedrooms,
           campo: apiOrder.campo,
           precio: apiOrder.precio,
           order: apiOrder.order,
-        })
+        }
+        const firstPage = await fetchSimiProperties(params, requestSignal)
+        const rawItems = [...firstPage.items]
+        let uniqueItems = deduplicatePropertyCopies(rawItems)
+        let rawPage = 2
 
-        visible =
+        while (
+          uniqueItems.length < requestedPage * PAGE_SIZE &&
+          rawPage <= firstPage.totalPages
+        ) {
+          const nextPage = await fetchSimiProperties(
+            { ...params, page: rawPage },
+            requestSignal,
+          )
+          rawItems.push(...nextPage.items)
+          uniqueItems = deduplicatePropertyCopies(rawItems)
+          rawPage += 1
+        }
+
+        const start = (requestedPage - 1) * PAGE_SIZE
+        const orderedItems =
           sort === "recommended"
-            ? sortWithPhotosFirst(result.items)
-            : result.items
-        total = result.totalItems
-        totalPages = result.totalPages
-        currentPage = requestedPage
+            ? sortWithPhotosFirst(uniqueItems)
+            : uniqueItems
+        visible = orderedItems.slice(start, start + PAGE_SIZE)
+        total = Math.max(
+          uniqueItems.length,
+          firstPage.totalItems - (rawItems.length - uniqueItems.length),
+        )
+        totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+        currentPage = Math.min(requestedPage, totalPages)
       } else {
         const params = {
           mode,
@@ -146,15 +169,16 @@ export async function getSearchResults(
           cityId: loc.cityId,
           barrioId: loc.barrioId,
           typeId,
-          maxPrice: budget > 0 ? budget : 0,
-          minPrice: minBudget,
+          valmax,
+          valmin,
           bedrooms,
         }
-        const result = await fetchSimiProperties(params)
+        const result = await fetchSimiProperties(params, requestSignal)
         const remaining = await Promise.all(
           Array.from(
             { length: Math.max(0, Math.min(result.totalPages, 3) - 1) },
-            (_, i) => fetchSimiProperties({ ...params, page: i + 2 }),
+            (_, i) =>
+              fetchSimiProperties({ ...params, page: i + 2 }, requestSignal),
           ),
         )
 
@@ -163,24 +187,28 @@ export async function getSearchResults(
           .map((t) => t.trim())
           .filter(Boolean)
 
-        const filtered = [
-          ...result.items,
-          ...remaining.flatMap((page) => page.items),
-        ].filter((p) => {
-          if (hasUnresolvedText) {
-            const place = normalizeText(`${p.neighborhood} ${p.city} ${p.zone}`)
-            if (placeTerms.some((t) => !place.includes(t))) return false
-          }
-          if (
-            propertyType &&
-            normalizeText(p.type) !== normalizeText(propertyType)
-          )
-            return false
-          if (budget > 0 && (p.price === null || p.price > budget)) return false
-          if (minBudget > 0 && (p.price === null || p.price < minBudget))
-            return false
-          return true
-        })
+        const filtered = deduplicatePropertyCopies(
+          [...result.items, ...remaining.flatMap((page) => page.items)].filter(
+            (p) => {
+              if (hasUnresolvedText) {
+                const place = normalizeText(
+                  `${p.neighborhood} ${p.city} ${p.zone}`,
+                )
+                if (placeTerms.some((t) => !place.includes(t))) return false
+              }
+              if (
+                propertyType &&
+                normalizeText(p.type) !== normalizeText(propertyType)
+              )
+                return false
+              if (valmax > 0 && (p.price === null || p.price > valmax))
+                return false
+              if (valmin > 0 && (p.price === null || p.price < valmin))
+                return false
+              return true
+            },
+          ),
+        )
 
         total = filtered.length
         totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
@@ -212,14 +240,14 @@ export async function getSearchResults(
           cityId,
           barrioId: cityId === loc.cityId ? loc.barrioId : 0,
           typeId,
-          maxPrice: budget > 0 ? budget : 0,
-          minPrice: minBudget,
+          valmax,
+          valmin,
           bedrooms,
           campo: apiOrder.campo,
           precio: apiOrder.precio,
           order: apiOrder.order,
         }
-        const first = await fetchSimiProperties(baseParams)
+        const first = await fetchSimiProperties(baseParams, requestSignal)
         if (!first || first.items.length === 0) return []
 
         let items = [...first.items]
@@ -229,7 +257,7 @@ export async function getSearchResults(
           const extraPages = Array.from({ length: pages - 1 }, (_, i) => i + 2)
           const extras = await Promise.allSettled(
             extraPages.map((pg) =>
-              fetchSimiProperties({ ...baseParams, page: pg }),
+              fetchSimiProperties({ ...baseParams, page: pg }, requestSignal),
             ),
           )
           for (const r of extras) {
@@ -251,15 +279,10 @@ export async function getSearchResults(
         }
       }
 
-      const seen = new Set<string>()
-      allItems = allItems.filter((p) => {
-        if (seen.has(p.code)) return false
-        seen.add(p.code)
-        return true
-      })
+      allItems = deduplicatePropertyCopies(allItems)
 
       if (allItems.length > 0) {
-        if (hasUnresolvedText || propertyType || budget > 0 || minBudget > 0) {
+        if (hasUnresolvedText || propertyType || valmax > 0 || valmin > 0) {
           const placeTerms = normalizeText(city)
             .split(",")
             .map((t) => t.trim())
@@ -277,9 +300,9 @@ export async function getSearchResults(
               normalizeText(p.type) !== normalizeText(propertyType)
             )
               return false
-            if (budget > 0 && (p.price === null || p.price > budget))
+            if (valmax > 0 && (p.price === null || p.price > valmax))
               return false
-            if (minBudget > 0 && (p.price === null || p.price < minBudget))
+            if (valmin > 0 && (p.price === null || p.price < valmin))
               return false
             return true
           })
@@ -328,7 +351,8 @@ export async function getSearchResults(
     mode,
     city,
     propertyType,
-    budget,
+    valmax,
+    valmin,
     code,
     bedrooms,
     sort,
