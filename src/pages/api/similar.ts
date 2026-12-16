@@ -50,6 +50,8 @@ export const GET: APIRoute = async ({ request }) => {
           tipo: item.Tipo_Inmueble || item.tpinmu || "Inmueble",
           ciudad: item.Ciudad || item.nciudad || "No informada",
           barrio: item.Barrio || item.NombreB || "No informado",
+          sede: item.sede || item.Ciudad || item.nciudad || "",
+          gestion: item.Gestion || item.gestion || item.NombresGestion || "",
           precio: simVal !== null ? `$ ${simVal.toLocaleString("es-CO")}` : "",
           operation,
           imagen: item.foto1 || item.foto || "",
