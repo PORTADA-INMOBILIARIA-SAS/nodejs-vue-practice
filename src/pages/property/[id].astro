@@ -64,8 +64,11 @@ if (
   branchId !== undefined &&
   String(Astro.params.branchId ?? "") !== String(branchId)
 ) {
+  const acquisitionSegment = Astro.params.ccAcquisition
+    ? `/cc_acquisition/${encodeURIComponent(String(Astro.params.ccAcquisition))}`
+    : ""
   return Astro.redirect(
-    `/property/${encodeURIComponent(id)}/branch_id/${branchId}${Astro.url.search}`,
+    `/property/${encodeURIComponent(id)}/branch_id/${branchId}${acquisitionSegment}${Astro.url.search}`,
     302,
   )
 }
@@ -101,21 +104,29 @@ const descripcion =
   inmueble?.descripcion ||
   "Descripción no informada."
 
-const asesoresApi = Array.isArray(inmueble?.asesor)
-  ? inmueble.asesor
-  : Array.isArray(inmueble?.Asesor)
-    ? inmueble.Asesor
-    : Array.isArray(inmueble?.asesores)
-      ? inmueble.asesores
-      : []
+const asesoresApi = Array.isArray(inmueble?.captador)
+  ? inmueble.captador
+  : Array.isArray(inmueble?.Captador)
+    ? inmueble.Captador
+    : Array.isArray(inmueble?.asesor)
+      ? inmueble.asesor
+      : Array.isArray(inmueble?.Asesor)
+        ? inmueble.Asesor
+        : Array.isArray(inmueble?.asesores)
+          ? inmueble.asesores
+          : []
 
 const asesor =
   asesoresApi[0] ||
-  (inmueble?.asesor && typeof inmueble.asesor === "object"
-    ? inmueble.asesor
-    : inmueble?.Asesor && typeof inmueble.Asesor === "object"
-      ? inmueble.Asesor
-      : {})
+  (inmueble?.captador && typeof inmueble.captador === "object"
+    ? inmueble.captador
+    : inmueble?.Captador && typeof inmueble.Captador === "object"
+      ? inmueble.Captador
+      : inmueble?.asesor && typeof inmueble.asesor === "object"
+        ? inmueble.asesor
+        : inmueble?.Asesor && typeof inmueble.Asesor === "object"
+          ? inmueble.Asesor
+          : {})
 
 const telefonoOriginal =
   asesor?.celular ||
@@ -450,6 +461,7 @@ const seoTitle = `${tipo} ${operationLabel}${ubicacionTitulo ? ` en ${ubicacionT
           price={formattedPrice}
           operation={operation}
           codigo={codigo}
+          ccAcquisition={String(asesor?.cedtercero || asesor?.CedTercero || "")}
           barrio={barrio}
           ciudad={ciudad}
           telefonoAsesor={telefonoOriginal}
@@ -463,7 +475,11 @@ const seoTitle = `${tipo} ${operationLabel}${ubicacionTitulo ? ` en ${ubicacionT
   <script
     id="property-gallery-data"
     type="application/json"
-    set:html={JSON.stringify({ galeria, codigo })}
+    set:html={JSON.stringify({
+      galeria,
+      codigo,
+      cedtercero: asesor?.cedtercero || asesor?.CedTercero || "",
+    })}
   />
 </Layout>
 

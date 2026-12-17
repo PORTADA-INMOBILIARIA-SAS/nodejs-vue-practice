@@ -16,6 +16,8 @@ export class VisitService {
       const {
         code,
         branchId,
+        acquisitionId,
+        internalId,
         date,
         time,
         name,
@@ -34,6 +36,12 @@ export class VisitService {
         !/^[\w-]{1,40}$/.test(code) ||
         (branchId !== undefined &&
           (typeof branchId !== "string" || !/^\d{1,10}$/.test(branchId))) ||
+        (acquisitionId !== undefined &&
+          (typeof acquisitionId !== "string" ||
+            !/^[\w-]{1,80}$/.test(acquisitionId))) ||
+        (internalId !== undefined &&
+          (typeof internalId !== "string" ||
+            !/^[\w-]{1,80}$/.test(internalId))) ||
         typeof date !== "string" ||
         !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
         visitDay === 0 ||
@@ -130,6 +138,8 @@ export class VisitService {
         start_time: time,
         end_time: endTime,
         branch_id: branch,
+        ...(acquisitionId ? { acquisition_id: acquisitionId } : {}),
+        ...(internalId ? { internal_id: internalId } : {}),
         department: operation === "sale" ? 4 : 5,
         origin: "pagina_web",
       })

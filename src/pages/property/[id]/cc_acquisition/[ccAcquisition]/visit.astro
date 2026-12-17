@@ -1,0 +1,16 @@
+---
+import Visit from "../../visit.astro"
+import { getAdvisorVisitRedirectUrl } from "../../../../../lib/advisorIds"
+
+export const prerender = false
+
+const destination = await getAdvisorVisitRedirectUrl({
+  baseUrl: import.meta.env.CRINMO_BASE_URL,
+  propertyId: Astro.params.id || "",
+  ccAcquisition: Astro.params.ccAcquisition || "",
+  search: Astro.url.search,
+})
+return Astro.redirect(destination, 302)
+---
+
+<Visit />

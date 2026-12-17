@@ -30,14 +30,35 @@ export function toggleFavorite(code: string): boolean {
 }
 
 export function setupPropertyDetail() {
-  const raiz = document.getElementById("property-gallery-grid")
-  if (!raiz || raiz.dataset.listo === "true") return
-  raiz.dataset.listo = "true"
-
   const dataScript = document.getElementById("property-gallery-data")
   const galleryData = dataScript
     ? JSON.parse(dataScript.textContent || "{}")
     : {}
+  const cedtercero = String(galleryData.cedtercero || "").trim()
+  if (cedtercero) {
+    const url = new URL(window.location.href)
+    const segments = url.pathname.split("/").filter(Boolean)
+    const acquisitionIndex = segments.indexOf("cc_acquisition")
+    if (acquisitionIndex >= 0) {
+      if (segments[acquisitionIndex + 1] !== cedtercero) {
+        segments[acquisitionIndex + 1] = cedtercero
+      }
+    } else {
+      segments.push("cc_acquisition", cedtercero)
+    }
+    const pathname = `/${segments.join("/")}`
+    const hadQueryAcquisition = url.searchParams.has("cc_acquisition")
+    url.searchParams.delete("cc_acquisition")
+    if (url.pathname !== pathname || hadQueryAcquisition) {
+      url.pathname = pathname
+      window.history.replaceState(window.history.state, "", url)
+    }
+  }
+
+  const raiz = document.getElementById("property-gallery-grid")
+  if (!raiz || raiz.dataset.listo === "true") return
+  raiz.dataset.listo = "true"
+
   const images: string[] = Array.isArray(galleryData.galeria)
     ? galleryData.galeria
     : []
