@@ -14,6 +14,18 @@ export function asPropertyRecord(
     : null
 }
 
+export function isUnavailableProperty(value: unknown): boolean {
+  const record = asPropertyRecord(value)
+  if (!record) return false
+  return (
+    String(record.Error) === "0" &&
+    String(record.status) === "1" &&
+    String(record.msn || "")
+      .toLowerCase()
+      .includes("inmueble no disponible")
+  )
+}
+
 export function extractPropertyList(payload: unknown): unknown[] {
   const decoded = decodePropertyPayload(payload)
   if (Array.isArray(decoded)) return decoded
