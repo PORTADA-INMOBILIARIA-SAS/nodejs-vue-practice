@@ -1,0 +1,66 @@
+---
+import Layout from "../layouts/Layout.astro"
+import Navbar from "../components/navbar.astro"
+---
+
+<Layout title="Actualización de Datos - Portada Inmobiliaria">
+  <Navbar />
+  <main class="data-update">
+    <h1>Actualización de Datos</h1>
+    <p>
+      Para actualizar tus datos deberás enviar un correo electrónico con la
+      solicitud al email{" "}
+      <a href="mailto:protecciondatos@portadainmobiliaria.com">
+        protecciondatos@portadainmobiliaria.com
+      </a>
+    </p>
+    <p>
+      Esto con el fin de corroborar la identidad del titular de los datos,
+      recuerda leer nuestra política de{" "}
+      <a
+        href="https://portadainmobiliaria.com/Terminos&Condiciones/Politica_Tratamiento_Datos_Personales.pdf"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        consentimiento para el tratamiento de datos personales
+      </a>
+      .
+    </p>
+  </main>
+</Layout>
+
+<style>
+  .data-update {
+    min-height: 60vh;
+    max-width: 1450px;
+    margin: 0 auto;
+    padding: 64px 24px 100px;
+    font-family: Poppins, sans-serif;
+    text-align: center;
+    color: #111;
+  }
+  h1 {
+    margin: 0 0 64px;
+    color: #d20d20;
+    font-size: clamp(30px, 3vw, 40px);
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  p {
+    margin: 0 auto 30px;
+    font-size: clamp(18px, 2vw, 30px);
+    line-height: 1.65;
+  }
+  a {
+    color: #d20d20;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+  a:hover {
+    text-decoration: underline;
+  }
+  a:focus-visible {
+    outline: 2px solid #d20d20;
+    outline-offset: 4px;
+  }
+</style>

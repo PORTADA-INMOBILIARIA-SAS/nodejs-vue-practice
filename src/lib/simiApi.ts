@@ -21,8 +21,8 @@ export interface SimiQueryParams {
   cityId?: number
   barrioId?: number
   typeId?: number
-  maxPrice?: number
-  minPrice?: number
+  valmax?: number
+  valmin?: number
   bedrooms?: number
   campo?: string
   precio?: string
@@ -42,6 +42,8 @@ function normalizeRaw(raw: Record<string, unknown>): Property {
   const detectedMode = operation
   return {
     code,
+    seat: typeof raw.sede === "string" ? raw.sede : "",
+    gestion: String(raw.Gestion || raw.gestion || raw.NombresGestion || ""),
     mode: detectedMode,
     type: String(raw.Tipo_Inmueble || raw.tpinmu || ""),
     city: String(raw.Ciudad || raw.nciudad || ""),
@@ -81,8 +83,8 @@ function buildCacheKey(params: SimiQueryParams): string {
     params.cityId || 0,
     params.barrioId || 0,
     params.typeId || 0,
-    params.maxPrice || 0,
-    params.minPrice || 0,
+    params.valmax || 0,
+    params.valmin || 0,
     params.bedrooms || 0,
     params.campo || "fecha",
     params.precio || "0",
@@ -92,6 +94,7 @@ function buildCacheKey(params: SimiQueryParams): string {
 
 export async function fetchSimiPropertiesCached(
   params: SimiQueryParams,
+  requestSignal?: AbortSignal,
 ): Promise<SimiResult> {
   const key = buildCacheKey(params)
   const cached = cache.get(key)
@@ -99,7 +102,7 @@ export async function fetchSimiPropertiesCached(
     return cached.data
   }
 
-  const existingInflight = inflight.get(key)
+  const existingInflight = requestSignal ? undefined : inflight.get(key)
   if (existingInflight) {
     return existingInflight
   }
@@ -110,8 +113,8 @@ export async function fetchSimiPropertiesCached(
   const cityId = params.cityId || 0
   const barrioId = params.barrioId || 0
   const typeId = params.typeId || 0
-  const minPrice = params.minPrice || 0
-  const maxPrice = params.maxPrice && params.maxPrice > 0 ? params.maxPrice : 0
+  const valmin = Math.max(0, Math.trunc(Number(params.valmin) || 0))
+  const valmax = Math.max(0, Math.trunc(Number(params.valmax) || 0))
   const alcobas = params.bedrooms && params.bedrooms > 0 ? params.bedrooms : 0
   const campo = params.campo || "fecha"
   const precio = params.precio !== undefined ? params.precio : "0"
@@ -131,9 +134,9 @@ export async function fetchSimiPropertiesCached(
     "tipOper",
     opId,
     "valmin",
-    minPrice,
+    valmin,
     "valmax",
-    maxPrice,
+    valmax,
     "campo",
     campo,
     "precio",
@@ -154,6 +157,12 @@ export async function fetchSimiPropertiesCached(
 
   const promise = (async () => {
     const controller = new AbortController()
+    const abortWithRequest = () => controller.abort()
+    if (requestSignal?.aborted) controller.abort()
+    else
+      requestSignal?.addEventListener("abort", abortWithRequest, {
+        once: true,
+      })
     const timer = setTimeout(() => controller.abort(), 20_000)
     try {
       const res = await fetch(`${SIMI_BASE}/${path}`, {
@@ -192,11 +201,12 @@ export async function fetchSimiPropertiesCached(
       return result
     } finally {
       clearTimeout(timer)
-      inflight.delete(key)
+      requestSignal?.removeEventListener("abort", abortWithRequest)
+      if (!requestSignal) inflight.delete(key)
     }
   })()
 
-  inflight.set(key, promise)
+  if (!requestSignal) inflight.set(key, promise)
   return promise
 }
 

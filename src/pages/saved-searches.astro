@@ -137,8 +137,8 @@ import Navbar from "../components/navbar.astro"
           title.textContent =
             params.get("mode") === "sale" ? "Comprar" : "Arrendar"
           const description = document.createElement("p")
-          const max = params.get("budget")
-          const min = params.get("minBudget")
+          const max = params.get("valmax") ?? params.get("budget")
+          const min = params.get("valmin") ?? params.get("minBudget")
           description.textContent =
             [
               params.get("city"),

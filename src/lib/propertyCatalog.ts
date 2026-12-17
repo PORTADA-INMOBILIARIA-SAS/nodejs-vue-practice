@@ -15,6 +15,8 @@ export type Mode = "rent" | "sale"
 
 export type Property = {
   code: string
+  seat?: string
+  gestion?: string
   mode: PropertyOperation
   type: string
   city: string
@@ -36,6 +38,75 @@ export type Property = {
   longitude?: number
 }
 
+const normalizedIdentityDescription = (value: string) =>
+  value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .match(/[a-z0-9]+/g)
+    ?.filter(
+      (word) =>
+        word.length > 2 &&
+        ![
+          "con",
+          "del",
+          "las",
+          "los",
+          "una",
+          "uno",
+          "para",
+          "por",
+          "cerca",
+        ].includes(word),
+    )
+    .filter((word, index, words) => words.indexOf(word) === index)
+    .sort()
+    .join(" ") ?? ""
+
+export function deduplicatePropertyCopies(properties: Property[]): Property[] {
+  const groups = new Map<string, Set<string>[]>()
+  const seenCodes = new Set<string>()
+
+  return properties.filter((property) => {
+    const code = property.code.trim()
+    if (code && seenCodes.has(code)) return false
+    if (code) seenCodes.add(code)
+
+    const description = normalizedIdentityDescription(property.description)
+    if (!description) {
+      return true
+    }
+
+    const identity = [
+      property.mode,
+      normalizedIdentityDescription(property.type),
+      normalizedIdentityDescription(property.city),
+      normalizedIdentityDescription(property.neighborhood),
+      normalizedIdentityDescription(property.seat || ""),
+      property.area ?? "unknown-area",
+      property.bedrooms ?? "unknown-bedrooms",
+      property.bathrooms ?? "unknown-bathrooms",
+      property.parking ?? "unknown-parking",
+      property.furnished,
+      property.adminIncluded,
+    ].join("|")
+    const descriptionWords = new Set(description.split(" "))
+    const existingDescriptions = groups.get(identity) ?? []
+    const isCopy = existingDescriptions.some((existing) => {
+      const intersection = [...descriptionWords].filter((word) =>
+        existing.has(word),
+      ).length
+      const union = new Set([...descriptionWords, ...existing]).size
+      return union > 0 && intersection / union >= 0.9
+    })
+
+    if (isCopy) return false
+    existingDescriptions.push(descriptionWords)
+    groups.set(identity, existingDescriptions)
+    return true
+  })
+}
+
 type RawProperty = Record<string, any>
 
 export const toNumber = (value: unknown) =>
@@ -43,6 +114,8 @@ export const toNumber = (value: unknown) =>
 
 const normalizeProperty = (raw: RawProperty): Property => ({
   code: String(raw.Codigo_Inmueble ?? ""),
+  seat: typeof raw.sede === "string" ? raw.sede : "",
+  gestion: String(raw.Gestion ?? raw.gestion ?? raw.NombresGestion ?? ""),
   mode: detectPropertyOperation(raw),
   type: String(raw.Tipo_Inmueble ?? ""),
   city: String(raw.Ciudad ?? ""),

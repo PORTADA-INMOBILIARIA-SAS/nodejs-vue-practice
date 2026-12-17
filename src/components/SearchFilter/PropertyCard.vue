@@ -1,5 +1,5 @@
 <template>
-  <a :href="`/property/${inmueble.Codigo_Inmueble}`">
+  <a :href="propertyUrl">
     <div
       class="h-[450px] w-full rounded-md overflow-hidden shadow-custom bg-white apt-card cursor-pointer transition-[transform,box-shadow] duration-200 hover:-translate-y-1 hover:shadow-lg motion-reduce:transform-none motion-reduce:transition-none"
     >
@@ -56,15 +56,7 @@
             <div
               class="md:text-xl w-full absolute bottom-12 text-inmueble px-4 left-0 text-center text-balance"
             >
-              <span>{{
-                inmueble.Tipo_Inmueble +
-                " en " +
-                inmueble.Ciudad +
-                " " +
-                inmueble.Departamento +
-                ", Barrio " +
-                inmueble.Barrio
-              }}</span>
+              <span>{{ cardTitle }}</span>
             </div>
             <div
               class="text-base font-light h-20 w-full justify-center items-center text-center gap-4 pb-3 info-inmueble"
@@ -198,17 +190,24 @@
 
 <script setup>
 import { computed } from "vue"
+import { resolveCostCenter } from "../../lib/costCenterService"
 import {
   detectPropertyOperation,
   readPropertyNumber,
   readPropertyPrice,
 } from "../../lib/propertyDetail"
+import { buildPropertyCardTitle } from "../../lib/propertyTitle"
 
 const props = defineProps({
   inmueble: {
     type: Object,
     required: true,
   },
+})
+
+const propertyUrl = computed(() => {
+  const branchId = resolveCostCenter(props.inmueble.sede)
+  return `/property/${encodeURIComponent(props.inmueble.Codigo_Inmueble)}${branchId !== undefined ? `/branch_id/${branchId}` : ""}`
 })
 
 const operation = computed(() => detectPropertyOperation(props.inmueble))
@@ -218,6 +217,16 @@ const operationLabel = computed(() =>
     : operation.value === "rent"
       ? "Arriendo"
       : "Operación no informada",
+)
+const cardTitle = computed(() =>
+  buildPropertyCardTitle({
+    type: props.inmueble.Tipo_Inmueble,
+    gestion: props.inmueble.Gestion,
+    operation: operation.value,
+    neighborhood: props.inmueble.Barrio,
+    seat: props.inmueble.sede,
+    city: props.inmueble.Ciudad,
+  }),
 )
 const price = computed(() => readPropertyPrice(props.inmueble, operation.value))
 const priceLabel = computed(() =>

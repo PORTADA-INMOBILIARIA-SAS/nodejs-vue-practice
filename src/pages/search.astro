@@ -21,12 +21,17 @@ export const prerender = false
 const isMapView =
   (Astro.url.searchParams.get("view") || "list").toLowerCase() === "map"
 
-const searchData = await getSearchResults(Astro.url.searchParams, isMapView)
+const searchData = await getSearchResults(
+  Astro.url.searchParams,
+  isMapView,
+  Astro.request.signal,
+)
 const {
   mode,
   city,
   propertyType,
-  budget,
+  valmax,
+  valmin,
   code,
   bedrooms,
   sort,
@@ -77,7 +82,8 @@ Astro.response.headers.set("Cache-Control", "no-store")
         mode={mode}
         city={city}
         propertyType={propertyType}
-        budget={budget}
+        valmax={valmax}
+        valmin={valmin}
         code={code}
         bedrooms={bedrooms}
         sort={sort}
@@ -85,6 +91,29 @@ Astro.response.headers.set("Cache-Control", "no-store")
         bedroomOptions={BEDROOM_OPTIONS}
         sortOptions={SORT_OPTIONS}
       />
+
+      {favoriteCodes.length > 0 && !loadFailed && total > 0 && (
+        <div
+          id="favorites-visit-panel"
+          class="mt-8 flex flex-wrap items-center justify-between gap-5 rounded-2xl border border-[#ebe5d8] bg-[#faf7f0] px-6 py-6 sm:px-8"
+        >
+          <div>
+            <p class="text-[18px] font-semibold text-[#1e1e24]">
+              ¿Quieres conocer tus favoritos?
+            </p>
+            <p class="mt-1 text-[14px] text-[#6b5d4d]">
+              Solicita una visita para tus inmuebles favoritos.
+            </p>
+          </div>
+          <a
+            id="favorites-visit-link"
+            href={`/property/${encodeURIComponent(favoriteCodes[0])}/visit?codes=${encodeURIComponent(favoriteCodes.join(","))}`}
+            class="inline-flex min-h-[52px] items-center justify-center gap-3 rounded-2xl bg-[#ffb2aa] px-8 py-3.5 text-[15px] font-medium text-[#1e1e24] transition-all duration-200 hover:scale-[1.04] hover:bg-[#ffa198] focus-visible:scale-[1.04] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#7d211b] motion-reduce:transform-none motion-reduce:transition-none"
+          >
+            Agendar visita <span aria-hidden="true">→</span>
+          </a>
+        </div>
+      )}
 
       <!-- Contenedor del mapa general interactivo (desplegable) -->
       <div id="general-map-container" class="mt-6 hidden">

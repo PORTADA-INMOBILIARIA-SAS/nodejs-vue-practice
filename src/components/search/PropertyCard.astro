@@ -1,5 +1,7 @@
 ---
 import type { Property } from "../../lib/propertyCatalog"
+import { resolveCostCenter } from "../../lib/costCenterService"
+import { buildPropertyCardTitle } from "../../lib/propertyTitle"
 
 interface Props {
   property: Property
@@ -7,15 +9,25 @@ interface Props {
 }
 
 const { property, idx } = Astro.props
+const branchId = resolveCostCenter(property.seat)
+const propertyUrl = `/property/${encodeURIComponent(property.code)}${branchId !== undefined ? `/branch_id/${branchId}` : ""}`
 
 const photoUrl = (url: string) => (url ? url.replace(/=s\d+$/, "=s640") : "")
 const currency = new Intl.NumberFormat("es-CO")
+const title = buildPropertyCardTitle({
+  type: property.type,
+  gestion: property.gestion,
+  operation: property.mode,
+  neighborhood: property.neighborhood,
+  seat: property.seat,
+  city: property.city,
+})
 ---
 
 <article class="overflow-hidden rounded-[22px] border border-[#e6e2da] bg-white transition-[transform,box-shadow] duration-200 hover:-translate-y-1 hover:shadow-lg motion-reduce:transform-none motion-reduce:transition-none">
   <div class="relative aspect-[3/2] bg-[#f1eee7]">
     <a
-      href={`/property/${property.code}`}
+      href={propertyUrl}
       aria-label={`${property.type} en ${property.neighborhood}`}
     >
       {property.photo ? (
@@ -58,7 +70,7 @@ const currency = new Intl.NumberFormat("es-CO")
   </div>
 
   <div class="block min-h-[311px] px-[23px] pt-[23px] pb-4">
-    <a href={`/property/${property.code}`}>
+    <a href={propertyUrl}>
       <p class="text-[22px] font-medium text-[#2a2a33]">
         {property.price === null
           ? "Consultar"
@@ -71,12 +83,9 @@ const currency = new Intl.NumberFormat("es-CO")
               : "Operación no informada"}
         </span>
       </p>
-      <h2 class="mt-2 text-[16px] font-normal text-[#2a2a33]">
-        {property.type} en {property.neighborhood}
+      <h2 class="mt-2 text-[16px] font-normal leading-snug text-[#2a2a33]">
+        {title}
       </h2>
-      <p class="mt-1 text-[13px] text-[#5e5e68]">
-        {property.neighborhood}, {property.city}
-      </p>
       <ul class="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-[#4a4a55]">
         {property.bedrooms !== null && <li>{property.bedrooms} alcobas</li>}
         {property.bathrooms !== null && <li>{property.bathrooms} baños</li>}

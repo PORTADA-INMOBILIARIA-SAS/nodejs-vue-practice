@@ -367,10 +367,11 @@ const apiKey = import.meta.env.PUBLIC_GOOGLE_MAPS_API_KEY
     const headlineEl = card.querySelector(
       "#gm-card-headline",
     ) as HTMLElement | null
-    if (headlineEl)
-      headlineEl.textContent =
-        item.headline ||
-        `${item.type || "Inmueble"} en ${item.neighborhood || item.city}`
+    if (headlineEl) {
+      const opText = item.mode === "sale" ? "en Venta" : "en Arriendo"
+      const locText = [item.neighborhood, item.city].filter(Boolean).join(", ")
+      headlineEl.textContent = `${item.type || "Inmueble"} ${opText}${locText ? ` en ${locText}` : ""}`
+    }
 
     // Ubicación
     const locEl = card.querySelector(
@@ -399,7 +400,13 @@ const apiKey = import.meta.env.PUBLIC_GOOGLE_MAPS_API_KEY
     const linkEl = card.querySelector(
       "#gm-card-link",
     ) as HTMLAnchorElement | null
-    if (linkEl) linkEl.href = `/property/${item.code}`
+    if (linkEl) {
+      const branchPath =
+        Number.isInteger(item.branchId) && item.branchId > 0
+          ? `/branch_id/${item.branchId}`
+          : ""
+      linkEl.href = `/property/${encodeURIComponent(item.code)}${branchPath}`
+    }
 
     // Mostrar con animación
     card.classList.remove("hidden")

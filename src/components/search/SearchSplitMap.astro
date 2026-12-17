@@ -1,5 +1,6 @@
 ---
 import type { Property } from "../../lib/propertyCatalog"
+import { resolveCostCenter } from "../../lib/costCenterService"
 import SearchPagination from "./SearchPagination.astro"
 
 interface Props {
@@ -43,6 +44,8 @@ const currency = new Intl.NumberFormat("es-CO")
         )
         const itemLat = mapItem?.lat || 0
         const itemLng = mapItem?.lng || 0
+        const branchId = resolveCostCenter(property.seat)
+        const propertyUrl = `/property/${encodeURIComponent(property.code)}${branchId !== undefined ? `/branch_id/${branchId}` : ""}`
 
         return (
           <article
@@ -53,7 +56,7 @@ const currency = new Intl.NumberFormat("es-CO")
           >
             <div class="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-[#f1eee7] sm:aspect-auto sm:w-[220px]">
               <a
-                href={`/property/${property.code}`}
+                href={propertyUrl}
                 class="absolute inset-0 block property-link-btn"
                 aria-label={`${property.type} en ${property.neighborhood}`}
               >
@@ -102,7 +105,7 @@ const currency = new Intl.NumberFormat("es-CO")
                 </p>
                 <h3 class="mt-1 line-clamp-1 text-[16px] font-medium leading-snug text-[#2a2a33] sm:text-[17px]">
                   <a
-                    href={`/property/${property.code}`}
+                    href={propertyUrl}
                     class="hover:underline property-link-btn"
                   >
                     {property.type} en {property.neighborhood || property.city}

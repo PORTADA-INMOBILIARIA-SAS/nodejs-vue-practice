@@ -5,6 +5,7 @@ interface Props {
   price: string
   operation: PropertyOperation
   codigo: string
+  branchId?: string
   barrio: string
   ciudad: string
   telefonoAsesor: string
@@ -15,6 +16,7 @@ const {
   price,
   operation,
   codigo,
+  branchId,
   barrio,
   ciudad,
   telefonoAsesor,
@@ -62,7 +64,11 @@ function getWhatsAppUrl(texto: string): string {
     )}
     <div class="mt-6 space-y-[10px]">
       <a
-        href={`/property/${encodeURIComponent(codigo)}/visit`}
+        href={
+          branchId && /^\d+$/.test(branchId)
+            ? `/property/${encodeURIComponent(codigo)}/branch_id/${branchId}/visit`
+            : `/property/${encodeURIComponent(codigo)}/visit`
+        }
         class="flex h-[64px] w-full items-center justify-center gap-2.5 rounded-[14px] bg-[#ffb6ad] p-3 text-[12px] font-medium text-[#30303b] transition-[transform,box-shadow,background-color] duration-200 hover:-translate-y-1 hover:bg-[#ffaaa0] hover:shadow-lg active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b65b50] motion-reduce:transform-none motion-reduce:transition-none"
       >
         <span>Agendar una visita</span>

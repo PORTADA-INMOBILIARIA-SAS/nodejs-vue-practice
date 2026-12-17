@@ -10,13 +10,87 @@ import {
 } from "../../../lib/propertyDetail"
 
 export const prerender = false
-const { id = "" } = Astro.params
+const { id = "", branchId = "" } = Astro.params
 const inmueble: any = await fetchPropertyDetailCached(id)
 Astro.response.headers.set("Cache-Control", "no-store")
 
 const codigo = String(
   inmueble?.idInm || inmueble?.Codigo_Inmueble || inmueble?.idInmueble || id,
 )
+const comparedCodes = [
+  ...new Set(
+    (Astro.url.searchParams.get("codes") || "")
+      .split(",")
+      .map((code) => code.trim())
+      .filter((code) => /^[a-zA-Z0-9_-]+$/.test(code)),
+  ),
+]
+const additionalCodes = comparedCodes.includes(codigo)
+  ? comparedCodes.filter((code) => code !== codigo)
+  : []
+const additionalProperties = await Promise.all(
+  additionalCodes.map(async (code) => {
+    try {
+      const property: any = await fetchPropertyDetailCached(code)
+      if (!property)
+        return {
+          code,
+          type: "Inmueble",
+          location: "Ubicación no informada",
+          photo: "",
+          area: null,
+          bedrooms: null,
+          price: null,
+          operation: "",
+          adminIncluded: false,
+        }
+      const operation = detectPropertyOperation(property)
+      return {
+        code: String(
+          property.idInm ||
+            property.Codigo_Inmueble ||
+            property.idInmueble ||
+            code,
+        ),
+        type:
+          property.tpinmu ||
+          property.Tipo_Inmueble ||
+          property.tipoInmueble ||
+          "Inmueble",
+        location:
+          [
+            property.NombreB || property.Barrio || property.barrio,
+            property.nciudad || property.Ciudad || property.ciudad,
+          ]
+            .filter(Boolean)
+            .join(", ") || "Ubicación no informada",
+        photo: extraerFotos(property)[0] || "",
+        area: readPropertyNumber(property, "AreaConstruida", "areaConstruida"),
+        bedrooms: readPropertyNumber(property, "Alcobas", "alcobas"),
+        price: readPropertyPrice(property, operation),
+        operation,
+        adminIncluded:
+          String(property.admonIncluida ?? property.AdmonIncluida) === "1",
+      }
+    } catch {
+      return {
+        code,
+        type: "Inmueble",
+        location: "Ubicación no informada",
+        photo: "",
+        area: null,
+        bedrooms: null,
+        price: null,
+        operation: "",
+        adminIncluded: false,
+      }
+    }
+  }),
+)
+const visitCodes = [
+  codigo,
+  ...additionalProperties.map((property) => property.code),
+]
 const tipo =
   inmueble?.tpinmu ||
   inmueble?.Tipo_Inmueble ||
@@ -39,15 +113,23 @@ const admonIncluida =
   <Navbar />
   <main class="visit-page min-h-screen bg-[#fdfbf7] px-5 pb-20 pt-7 text-[#30303b] sm:px-8">
     <div class="visit-container mx-auto max-w-[1264px]">
-      <nav class="visit-breadcrumb" aria-label="Ruta de navegación">
-        <a href="/">Inicio</a>
+      <nav
+        aria-label="Ruta de navegación"
+        class="flex items-center gap-3 text-[13px] text-[#5e5e68]"
+      >
+        <a href="/" class="hover:underline">
+          Inicio
+        </a>
+        <span aria-hidden="true">/</span>
+        <span>Búsqueda Inmuebles</span>
       </nav>
       <p class="visit-eyebrow">Ven a conocerlo</p>
       <h1 class="visit-title mt-4 text-[34px] leading-[1.18] tracking-[-0.04em] sm:text-[44px]">
         Tu próxima visita, a un clic.
       </h1>
       <p class="visit-subtitle mt-5 text-[14px] text-[#777781]">
-        Elige el día y la hora que prefieres para conocer el inmueble.
+        Elige el día y la hora que prefieres para conocer{" "}
+        {visitCodes.length > 1 ? "los inmuebles" : "el inmueble"}.
       </p>
 
       <div class="visit-layout mt-9 grid items-start gap-7 lg:grid-cols-[1.45fr_1fr]">
@@ -58,7 +140,12 @@ const admonIncluida =
           <div class="border-b-2 border-[#e99788] pb-5 text-[12px]">
             Elige tu horario
           </div>
-          <form id="visit-form" data-code={codigo}>
+          <form
+            id="visit-form"
+            data-code={codigo}
+            data-branch-id={/^\d+$/.test(branchId) ? branchId : ""}
+            data-codes={JSON.stringify(visitCodes)}
+          >
             <div id="visit-step-1">
               <fieldset class="mt-9">
                 <legend class="visit-question text-[24px] leading-tight tracking-[-0.03em] sm:text-[26px]">
@@ -119,28 +206,69 @@ const admonIncluida =
               >
                 Horario
               </label>
-              <input
+              <select
                 id="visit-time"
-                type="time"
-                list="visit-time-options"
-                value="09:00"
                 required
                 class="mt-3 h-[50px] w-full rounded-[10px] border border-[#ded5cb] bg-white px-4 text-[13px] outline-none focus:border-[#e99788]"
-              />
-              <datalist id="visit-time-options">
-                <option value="09:00"></option>
-                <option value="10:00"></option>
-                <option value="11:00"></option>
-                <option value="14:00"></option>
-                <option value="15:00"></option>
-                <option value="16:00"></option>
-              </datalist>
+              >
+                <option value="">Selecciona una hora</option>
+                {Array.from({ length: 9 }, (_, index) => {
+                  const hour = index + 8
+                  const formatHour = (value: number) =>
+                    `${value > 12 ? value - 12 : value}:00 ${value < 12 ? "a. m." : "p. m."}`
+                  return (
+                    <option
+                      value={`${String(hour).padStart(2, "0")}:00`}
+                    >{`${formatHour(hour)} a ${formatHour(hour + 1)}`}</option>
+                  )
+                })}
+              </select>
               <label for="visit-name">Tu nombre</label>
               <input
                 id="visit-name"
                 required
                 autocomplete="name"
                 placeholder="Escribe tu nombre"
+              />
+              <label for="visit-document">Número de documento</label>
+              <div class="visit-document-row">
+                <div class="visit-document-type-field">
+                  <select
+                    id="visit-document-type"
+                    aria-label="Tipo de documento"
+                    required
+                    disabled
+                  >
+                    <option value="">Cargando…</option>
+                  </select>
+                </div>
+                <div>
+                  <input
+                    id="visit-document"
+                    type="text"
+                    inputmode="numeric"
+                    pattern="[0-9]{1,30}"
+                    required
+                    maxlength="30"
+                    title="Ingresa solo números, sin espacios"
+                    placeholder="Solo números"
+                  />
+                </div>
+              </div>
+              <p
+                id="visit-document-type-message"
+                role="status"
+                aria-live="polite"
+              ></p>
+              <label for="visit-email">Correo electrónico</label>
+              <input
+                id="visit-email"
+                type="email"
+                required
+                maxlength="254"
+                autocomplete="email"
+                placeholder="nombre@dominio.com"
+                title="Ingresa un correo válido, sin espacios"
               />
               <label for="visit-phone">Celular</label>
               <div class="visit-phone-row">
@@ -227,11 +355,17 @@ const admonIncluida =
                 id="visit-next"
                 class="mt-6 flex h-14 w-full items-center justify-center rounded-xl bg-[#ffaaa0] font-medium hover:bg-[#ff958a]"
               >
-                Continuar a WhatsApp{" "}
+                Agendar visita{" "}
                 <span aria-hidden="true" class="ml-3">
                   →
                 </span>
               </button>
+              <p
+                id="visit-result"
+                class="mt-4 text-sm"
+                role="status"
+                aria-live="polite"
+              ></p>
             </div>
           </form>
         </section>
@@ -275,16 +409,58 @@ const admonIncluida =
               </p>
             </div>
           </div>
+          {additionalProperties.length > 0 &&
+            additionalProperties.map((property) => (
+              <div class="visit-property-info mt-7 border-t border-[#e5ddd2] pt-7">
+                {property.photo && (
+                  <img
+                    src={property.photo}
+                    alt={`Foto de ${property.type} en ${property.location}`}
+                  />
+                )}
+                <div class="min-w-0">
+                  <p>
+                    {property.code} · {property.type}
+                  </p>
+                  <h2>{property.location}</h2>
+                  <p>
+                    {[
+                      property.area !== null ? `${property.area} m²` : "",
+                      property.bedrooms !== null
+                        ? `${property.bedrooms} alcobas`
+                        : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                  <p>
+                    {property.price !== null
+                      ? `$ ${property.price.toLocaleString("es-CO")}`
+                      : "Consultar precio"}
+                  </p>
+                  <p>
+                    {property.operation === "rent"
+                      ? "Canon mensual"
+                      : property.operation === "sale"
+                        ? "Precio de venta"
+                        : "Precio"}
+                    {property.operation === "rent" && property.adminIncluded
+                      ? " · Administración incluida"
+                      : ""}
+                  </p>
+                </div>
+              </div>
+            ))}
           <div class="visit-notes mt-9 border-t border-[#e5ddd2] pt-8">
             <h2 class="text-xl font-medium">Todo listo para tu visita.</h2>
             <ul class="mt-7 space-y-5 text-sm leading-6 text-[#77716d]">
               <li>
-                <span class="mr-3 text-[#79aa98]">✓</span>Enviaremos tu fecha y
-                hora preferidas por WhatsApp.
+                <span class="mr-3 text-[#79aa98]">✓</span>Registraremos tu
+                solicitud de visita.
               </li>
               <li>
-                <span class="mr-3 text-[#79aa98]">✓</span>El equipo confirmará
-                la disponibilidad contigo.
+                <span class="mr-3 text-[#79aa98]">✓</span>El equipo se pondrá en
+                contacto contigo.
               </li>
               <li>
                 <span class="mr-3 text-[#79aa98]">✓</span>Después de conocerlo,
@@ -401,6 +577,17 @@ const admonIncluida =
       margin-top: 10px;
       color: #77716d;
       font-size: 13px;
+    }
+    .visit-document-row {
+      display: grid;
+      grid-template-columns: 120px minmax(0, 1fr);
+    }
+    .visit-panel .visit-document-row #visit-document-type {
+      border-radius: 10px 0 0 10px;
+    }
+    .visit-panel .visit-document-row #visit-document {
+      border-left: 0;
+      border-radius: 0 10px 10px 0;
     }
     .visit-phone-row {
       display: grid;
@@ -647,7 +834,7 @@ const admonIncluida =
   <script>
     const form = document.querySelector<HTMLFormElement>("#visit-form")
     const dateInput = document.querySelector<HTMLInputElement>("#visit-date")
-    const time = document.querySelector<HTMLInputElement>("#visit-time")
+    const time = document.querySelector<HTMLSelectElement>("#visit-time")
     const country = document.querySelector<HTMLSelectElement>("#visit-country")
     const countryFlag = document.querySelector<HTMLImageElement>(
       "#visit-country-flag",
@@ -660,6 +847,17 @@ const admonIncluida =
     )
     const phone = document.querySelector<HTMLInputElement>("#visit-phone")
     const name = document.querySelector<HTMLInputElement>("#visit-name")
+    const documentNumber =
+      document.querySelector<HTMLInputElement>("#visit-document")
+    const documentType = document.querySelector<HTMLSelectElement>(
+      "#visit-document-type",
+    )
+    const documentTypeMessage = document.querySelector<HTMLElement>(
+      "#visit-document-type-message",
+    )
+    const email = document.querySelector<HTMLInputElement>("#visit-email")
+    const submit = document.querySelector<HTMLButtonElement>("#visit-next")
+    const result = document.querySelector<HTMLElement>("#visit-result")
     if (
       form &&
       dateInput &&
@@ -668,7 +866,13 @@ const admonIncluida =
       otherCountry &&
       otherCountryWrap &&
       phone &&
-      name
+      name &&
+      documentNumber &&
+      documentType &&
+      documentTypeMessage &&
+      email &&
+      submit &&
+      result
     ) {
       const onlyDigits = (input: HTMLInputElement) => {
         input.addEventListener("input", () => {
@@ -677,6 +881,39 @@ const admonIncluida =
       }
       onlyDigits(phone)
       onlyDigits(otherCountry)
+      onlyDigits(documentNumber)
+      email.addEventListener("input", () => {
+        email.value = email.value.replace(/\s/g, "")
+      })
+      fetch("/api/document-types")
+        .then(async (response) => {
+          if (!response.ok) throw new Error()
+          const data = await response.json()
+          const items = Array.isArray(data)
+            ? data
+            : (data.data?.document_types ??
+              data.data ??
+              data.document_types ??
+              data.types)
+          if (!Array.isArray(items) || items.length === 0) throw new Error()
+          const options = items.map((item: any) => {
+            const code = item.code
+            if (typeof code !== "string" || !code.trim()) throw new Error()
+            const option = new Option(code, code)
+            if (typeof item.description === "string")
+              option.title = item.description
+            return option
+          })
+          documentType.replaceChildren(new Option("Tipo", ""), ...options)
+          documentType.disabled = false
+        })
+        .catch(() => {
+          documentType.replaceChildren(
+            new Option("No se pudieron cargar los tipos", ""),
+          )
+          documentTypeMessage.textContent =
+            "No fue posible consultar los tipos de documento. Recarga la página para intentarlo de nuevo."
+        })
       country.addEventListener("change", () => {
         const isOther = country.value === "other"
         if (countryFlag) {
@@ -702,6 +939,28 @@ const admonIncluida =
         .toISOString()
         .slice(0, 10)
       dateInput.value = dateInput.min
+      const regularTimeOptions = Array.from(time.options).map(
+        (option) => option.cloneNode(true) as HTMLOptionElement,
+      )
+      const updateAvailableTimes = () => {
+        const selected = dateInput.value
+          ? new Date(`${dateInput.value}T12:00:00Z`).getUTCDay()
+          : -1
+        const saturday = selected === 6
+        const selectedTime = time.value
+        const options = saturday
+          ? regularTimeOptions.filter(
+              (option) =>
+                !option.value || Number(option.value.slice(0, 2)) < 12,
+            )
+          : regularTimeOptions
+        time.replaceChildren(...options.map((option) => option.cloneNode(true)))
+        time.value = options.some((option) => option.value === selectedTime)
+          ? selectedTime
+          : ""
+      }
+      dateInput.addEventListener("change", updateAvailableTimes)
+      updateAvailableTimes()
       const calendar = document.querySelector<HTMLElement>("#visit-calendar")
       const calendarDays = document.querySelector<HTMLElement>("#calendar-days")
       const calendarMonth =
@@ -748,7 +1007,10 @@ const admonIncluida =
             const button = document.createElement("button")
             button.type = "button"
             button.textContent = String(day)
-            button.disabled = value < dateInput.min || value > dateInput.max
+            button.disabled =
+              value < dateInput.min ||
+              value > dateInput.max ||
+              date.getUTCDay() === 0
             button.setAttribute(
               "aria-label",
               new Intl.DateTimeFormat("es-CO", {
@@ -762,6 +1024,7 @@ const admonIncluida =
             )
             button.addEventListener("click", () => {
               dateInput.value = value
+              updateAvailableTimes()
               renderCalendar()
               calendarDays
                 .querySelector<HTMLButtonElement>(`button[aria-pressed="true"]`)
@@ -785,37 +1048,167 @@ const admonIncluida =
           }
           renderCalendar()
         })
+        dateInput.addEventListener("change", renderCalendar)
         renderCalendar()
         calendar.hidden = false
         dateInput.classList.add("calendar-native-hidden")
       }
       const selectedDate = () =>
         dateInput.value && dateInput.validity.valid ? dateInput : null
-      const dateText = () =>
-        new Intl.DateTimeFormat("es-CO", {
-          timeZone: "UTC",
-          dateStyle: "full",
-        }).format(new Date(`${selectedDate()?.value}T12:00:00Z`))
-      form.addEventListener("submit", (event) => {
+      const completed = new Set<string>()
+      form.addEventListener("submit", async (event) => {
         event.preventDefault()
-        if (!form.reportValidity() || !selectedDate()) return
+        if (documentType.disabled || !form.reportValidity() || !selectedDate())
+          return
         if (!name.value.trim()) {
           name.focus()
           return
         }
         const countryCode =
           country.value === "other" ? otherCountry.value : country.value
-        const selectedTime = new Intl.DateTimeFormat("es-CO", {
-          hour: "numeric",
-          minute: "2-digit",
-          timeZone: "UTC",
-        }).format(new Date(`2000-01-01T${time.value}:00Z`))
-        const message = `Hola, soy ${name.value.trim()} y me gustaría agendar una visita.\n\nInmueble: ${form.dataset.code}\nFecha: ${dateText()}\nHora: ${selectedTime}\nCelular: +${countryCode} ${phone.value}\n\n¿Me podrían confirmar si hay disponibilidad? Muchas gracias.`
-        window.open(
-          `https://wa.me/5742044873?text=${encodeURIComponent(message)}`,
-          "_blank",
-          "noopener,noreferrer",
-        )
+        const codes: string[] = JSON.parse(form.dataset.codes || "[]")
+        submit.disabled = true
+        result.textContent = ""
+        const progressOverlay = document.createElement("div")
+        progressOverlay.className =
+          "fixed inset-0 z-[10000] grid place-items-center bg-[#30303b]/35 p-5 backdrop-blur-[2px]"
+        progressOverlay.setAttribute("role", "presentation")
+        const progressCard = document.createElement("section")
+        progressCard.className =
+          "w-full max-w-md rounded-2xl border border-[#e8e0d7] bg-white px-8 py-9 text-center shadow-[0_20px_60px_rgba(0,0,0,0.16)]"
+        progressCard.setAttribute("role", "status")
+        progressCard.setAttribute("aria-live", "polite")
+        const spinner = document.createElement("div")
+        spinner.className =
+          "mx-auto mb-5 h-11 w-11 animate-spin rounded-full border-[3px] border-[#f4d8d3] border-t-[#e99788]"
+        spinner.setAttribute("aria-hidden", "true")
+        const progressTitle = document.createElement("h2")
+        progressTitle.className = "text-lg font-medium text-[#30303b]"
+        progressTitle.textContent = "Registrando tu solicitud"
+        const progressDescription = document.createElement("p")
+        progressDescription.className = "mt-2 text-sm text-[#777781]"
+        progressDescription.textContent =
+          "Estamos confirmando la visita. Esto puede tardar unos segundos."
+        progressCard.append(spinner, progressTitle, progressDescription)
+        progressOverlay.append(progressCard)
+        document.body.append(progressOverlay)
+        const messages: string[] = []
+        let uncertain = false
+        for (const code of codes) {
+          if (completed.has(code)) continue
+          try {
+            const response = await fetch("/api/book-visit", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                code,
+                branchId: form.dataset.branchId || undefined,
+                date: dateInput.value,
+                time: time.value,
+                name: name.value.trim(),
+                documentNumber: documentNumber.value.trim(),
+                documentType: documentType.value,
+                email: email.value.trim(),
+                phone: phone.value,
+                countryCode,
+              }),
+            })
+            const data = await response.json()
+            if (
+              (response.status === 200 || response.status === 201) &&
+              data.success
+            ) {
+              completed.add(code)
+            } else {
+              messages.push(
+                `${code}: ${data.error || "No fue posible registrar la visita."}`,
+              )
+              if (response.status >= 500) {
+                uncertain = true
+                break
+              }
+            }
+          } catch {
+            messages.push(
+              `${code}: no se pudo confirmar el resultado. Contacta a un asesor antes de volver a intentarlo.`,
+            )
+            uncertain = true
+            break
+          }
+        }
+        progressOverlay.remove()
+        result.textContent = messages.join(" ")
+        if (!uncertain && completed.size === codes.length) {
+          form.hidden = true
+          const confirmation = document.createElement("section")
+          confirmation.className =
+            "mx-auto grid min-h-[440px] w-full max-w-5xl content-center justify-items-center rounded-[24px] border border-[#e1e3d8] bg-[#f5f6ef] px-6 py-12 text-center sm:px-12"
+          confirmation.setAttribute("role", "status")
+          const check = document.createElement("div")
+          check.className =
+            "mb-6 grid h-16 w-16 place-items-center rounded-full bg-[#dcebd5] text-3xl font-medium text-[#637e5e]"
+          check.setAttribute("aria-hidden", "true")
+          check.textContent = "✓"
+          const label = document.createElement("p")
+          label.className =
+            "mb-4 text-[11px] font-medium tracking-[0.16em] text-[#73776e]"
+          label.textContent = "VISITA REGISTRADA"
+          const message = document.createElement("h2")
+          message.className =
+            "max-w-3xl text-lg font-normal leading-relaxed text-[#34343d] sm:text-[25px]"
+          message.textContent =
+            "Tu visita fue registra correctamente, te confirmaremos la misma por correo electronico"
+          const appointmentDetails = document.createElement("p")
+          appointmentDetails.className = "mt-5 text-sm text-[#777781]"
+          const appointmentDate = new Intl.DateTimeFormat("es-CO", {
+            dateStyle: "long",
+            timeZone: "UTC",
+          }).format(new Date(`${dateInput.value}T12:00:00Z`))
+          const appointmentTime =
+            time.selectedOptions[0]?.textContent?.split(" a ")[0]
+          appointmentDetails.textContent = `${appointmentDate} · ${appointmentTime || time.value}`
+          const actions = document.createElement("div")
+          actions.className =
+            "mt-7 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row"
+          const continueButton = document.createElement("button")
+          continueButton.type = "button"
+          continueButton.className =
+            "inline-flex min-h-12 items-center justify-center gap-3 rounded-xl bg-[#ffaaa0] px-6 text-sm font-medium hover:bg-[#ff958a]"
+          continueButton.textContent = "Continuar con la solicitud →"
+          continueButton.addEventListener("click", () => {
+            confirmation.remove()
+            form.reset()
+            dateInput.value = dateInput.min
+            dateInput.dispatchEvent(new Event("change"))
+            country.dispatchEvent(new Event("change"))
+            result.textContent = ""
+            completed.clear()
+            form.hidden = false
+            submit.disabled = false
+            submit.textContent = "Agendar visita →"
+            form.scrollIntoView({ behavior: "smooth", block: "start" })
+          })
+          const propertyButton = document.createElement("a")
+          propertyButton.href = window.location.pathname.replace(
+            /\/visit\/?$/,
+            "",
+          )
+          propertyButton.className =
+            "inline-flex min-h-12 items-center justify-center gap-3 rounded-xl border border-[#d9d6cc] bg-white px-6 text-sm font-medium hover:bg-[#faf9f5]"
+          propertyButton.textContent = "Ver inmueble →"
+          actions.append(continueButton, propertyButton)
+          confirmation.append(
+            check,
+            label,
+            message,
+            appointmentDetails,
+            actions,
+          )
+          form.insertAdjacentElement("afterend", confirmation)
+        }
+        submit.disabled = uncertain || completed.size === codes.length
+        if (completed.size === codes.length)
+          submit.textContent = "Visitas registradas"
       })
     }
   </script>

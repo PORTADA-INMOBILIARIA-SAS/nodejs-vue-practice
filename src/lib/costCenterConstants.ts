@@ -1,0 +1,15 @@
+export const COST_CENTER_BY_SEAT: Readonly<Record<string, number>> = {
+  bello: 1,
+  colores: 2,
+  envigado: 3,
+  estrella: 4,
+  guarne: 5,
+  laureles: 6,
+  poblado: 7,
+  rionegro: 8,
+  sabaneta: 9,
+  calasanz: 10,
+  "laureles - ventas": 11,
+  virtual: 12,
+  centro: 13,
+}
