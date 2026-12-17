@@ -10,7 +10,16 @@ import {
 } from "../../../lib/propertyDetail"
 
 export const prerender = false
-const { id = "", branchId = "" } = Astro.params
+const { id = "" } = Astro.params
+const routeSegments = Astro.url.pathname.split("/").filter(Boolean)
+const valueAfter = (key: string) => {
+  const index = routeSegments.indexOf(key)
+  return index >= 0 ? routeSegments[index + 1] || "" : ""
+}
+const branchId = valueAfter("branch_id")
+const acquisitionId = valueAfter("acquisition_id")
+const internalId = valueAfter("internal_id")
+
 const inmueble: any = await fetchPropertyDetailCached(id)
 Astro.response.headers.set("Cache-Control", "no-store")
 
@@ -144,6 +153,8 @@ const admonIncluida =
             id="visit-form"
             data-code={codigo}
             data-branch-id={/^\d+$/.test(branchId) ? branchId : ""}
+            data-acquisition-id={acquisitionId}
+            data-internal-id={internalId}
             data-codes={JSON.stringify(visitCodes)}
           >
             <div id="visit-step-1">
@@ -1103,6 +1114,8 @@ const admonIncluida =
               body: JSON.stringify({
                 code,
                 branchId: form.dataset.branchId || undefined,
+                acquisitionId: form.dataset.acquisitionId || undefined,
+                internalId: form.dataset.internalId || undefined,
                 date: dateInput.value,
                 time: time.value,
                 name: name.value.trim(),
