@@ -7,6 +7,7 @@ import {
   detectPropertyOperation,
   extractPropertyFeatures,
   extraerFotos,
+  isUnavailableProperty,
   readPropertyNumber,
   readPropertyPrice,
 } from "../../lib/propertyDetail"
@@ -22,6 +23,9 @@ const { id } = Astro.params
 
 let inmueble: any = null
 inmueble = await fetchPropertyDetailCached(id || "")
+
+const inmuebleNoDisponible = isUnavailableProperty(inmueble)
+if (inmuebleNoDisponible) Astro.response.status = 404
 
 Astro.response.headers.set("Cache-Control", "no-store")
 
@@ -216,271 +220,300 @@ const ubicacionTitulo = [barrio, ciudad].filter(Boolean).join(", ")
 const seoTitle = `${tipo} ${operationLabel}${ubicacionTitulo ? ` en ${ubicacionTitulo}` : ""} - Portada Inmobiliaria`
 ---
 
-<Layout title={seoTitle}>
-  <Navbar />
-
-  <style is:global>
-    .property-page,
-    .property-page * {
-      font-family: "Poppins", sans-serif;
-    }
-  </style>
-
-  <main class="property-page w-full min-h-screen bg-[#fffdf9] text-[#333333] pb-14">
-    <!-- Barra superior: Volver, Guardar y Compartir -->
-    <div class="mx-auto w-full px-6 lg:px-0 lg:w-[76vw] max-w-[1600px] pt-10 pb-10">
-      <div class="flex items-center justify-between text-[13px] leading-5">
+{inmuebleNoDisponible ? (
+  <Layout title="Inmueble no disponible - Portada Inmobiliaria">
+    <Navbar />
+    <main class="flex min-h-[calc(100vh-88px)] items-center justify-center bg-[#fdfbf7] px-6 py-16 text-[#30303b]">
+      <section class="w-full max-w-2xl rounded-[24px] border border-[#e9e4dd] bg-white px-8 py-14 text-center shadow-sm sm:px-14">
+        <h1 class="text-[30px] font-normal tracking-[-0.03em] sm:text-[38px]">
+          Inmueble no disponible
+        </h1>
+        <p class="mt-4 text-[15px] leading-relaxed text-[#777781]">
+          Este inmueble ya no se encuentra disponible.
+        </p>
         <a
           href="/search"
-          id="btn-back"
-          class="flex items-center gap-2 text-[#333333] hover:text-black font-medium transition-colors cursor-pointer"
+          class="mt-8 inline-flex min-h-12 items-center justify-center rounded-xl bg-[#ffaaa0] px-7 text-sm font-medium text-[#30303b] transition-colors hover:bg-[#ff958a]"
         >
-          <span aria-hidden="true">←</span>
-          <span>Volver a la búsqueda</span>
+          Volver a buscar inmuebles
         </a>
+      </section>
+    </main>
+  </Layout>
+) : (
+  <Layout title={seoTitle}>
+    <Navbar />
 
-        <div class="flex items-center gap-5">
-          <button
-            type="button"
-            id="btn-save-favorite"
-            data-code={codigo}
-            class="group flex items-center gap-1.5 text-[#333333] hover:text-black font-medium transition-colors cursor-pointer"
+    <style is:global>
+      .property-page,
+      .property-page * {
+        font-family: "Poppins", sans-serif;
+      }
+    </style>
+
+    <main class="property-page w-full min-h-screen bg-[#fffdf9] text-[#333333] pb-14">
+      <!-- Barra superior: Volver, Guardar y Compartir -->
+      <div class="mx-auto w-full px-6 lg:px-0 lg:w-[76vw] max-w-[1600px] pt-10 pb-10">
+        <div class="flex items-center justify-between text-[13px] leading-5">
+          <a
+            href="/search"
+            id="btn-back"
+            class="flex items-center gap-2 text-[#333333] hover:text-black font-medium transition-colors cursor-pointer"
           >
-            <svg
-              id="fav-heart-icon"
-              class="h-3 w-3 text-[#333333] transition-colors"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
+            <span aria-hidden="true">←</span>
+            <span>Volver a la búsqueda</span>
+          </a>
+
+          <div class="flex items-center gap-5">
+            <button
+              type="button"
+              id="btn-save-favorite"
+              data-code={codigo}
+              class="group flex items-center gap-1.5 text-[#333333] hover:text-black font-medium transition-colors cursor-pointer"
             >
-              <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>
-            </svg>
-            <span id="fav-label">Guardar</span>
-          </button>
+              <svg
+                id="fav-heart-icon"
+                class="h-3 w-3 text-[#333333] transition-colors"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>
+              </svg>
+              <span id="fav-label">Guardar</span>
+            </button>
 
-          <button
-            type="button"
-            id="btn-share"
-            class="group flex items-center gap-1.5 text-[#333333] hover:text-black font-medium transition-colors cursor-pointer relative"
-          >
-            <span id="share-label">Compartir</span>
-          </button>
+            <button
+              type="button"
+              id="btn-share"
+              class="group flex items-center gap-1.5 text-[#333333] hover:text-black font-medium transition-colors cursor-pointer relative"
+            >
+              <span id="share-label">Compartir</span>
+            </button>
+          </div>
         </div>
       </div>
-    </div>
 
-    <div class="mx-auto mb-6 w-full px-6 lg:hidden">
-      <span class="block text-[12px] text-[#6b6b6b]">
-        {operation === "sale"
-          ? "Precio de venta"
-          : operation === "rent"
-            ? "Canon mensual"
-            : "Precio"}
-      </span>
-      <p class="mt-1 text-[28px] font-medium leading-tight text-[#2b2b2b]">
-        {formattedPrice}
-      </p>
-      {operation === "rent" && admonIncluida && (
-        <span class="mt-1 block text-[12px] text-[#6b6b6b]">
-          Administración incluida
+      <div class="mx-auto mb-6 w-full px-6 lg:hidden">
+        <span class="block text-[12px] text-[#6b6b6b]">
+          {operation === "sale"
+            ? "Precio de venta"
+            : operation === "rent"
+              ? "Canon mensual"
+              : "Precio"}
         </span>
-      )}
-    </div>
-
-    <!-- Galería de fotos principal + visor Lightbox -->
-    <PropertyGallery
-      galeria={galeria}
-      displayPhotos={displayPhotos}
-      tipo={tipo}
-      barrio={barrio}
-      ciudad={ciudad}
-      codigo={codigo}
-    />
-
-    <!-- Contenido principal y panel lateral -->
-    <div class="mx-auto w-full px-6 lg:px-0 lg:w-[76vw] max-w-[1600px] mt-7">
-      <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-10 xl:gap-x-[74px] items-start">
-        <div>
-          <span class="block text-[11px] uppercase tracking-[0.18em] text-[#5c5c5c]">
-            {tipo} {operationLabel}
+        <p class="mt-1 text-[28px] font-medium leading-tight text-[#2b2b2b]">
+          {formattedPrice}
+        </p>
+        {operation === "rent" && admonIncluida && (
+          <span class="mt-1 block text-[12px] text-[#6b6b6b]">
+            Administración incluida
           </span>
+        )}
+      </div>
 
-          <h1 class="mt-3 text-[34px] sm:text-[24px] xl:text-[36px] font-normal leading-[1.1] tracking-[-0.025em] text-[#2b2b2b]">
-            Un balcón para empezar el día.
-          </h1>
+      <!-- Galería de fotos principal + visor Lightbox -->
+      <PropertyGallery
+        galeria={galeria}
+        displayPhotos={displayPhotos}
+        tipo={tipo}
+        barrio={barrio}
+        ciudad={ciudad}
+        codigo={codigo}
+      />
 
-          <div class="mt-6 mb-8 flex items-center gap-2.5 text-[14px] text-[#5c5c5c]">
-            <svg
-              class="h-4 w-4 shrink-0"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.6"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path>
-              <circle cx="12" cy="10" r="3"></circle>
-            </svg>
-            <span>{ubicacion || "Ubicación no informada"}</span>
-          </div>
+      <!-- Contenido principal y panel lateral -->
+      <div class="mx-auto w-full px-6 lg:px-0 lg:w-[76vw] max-w-[1600px] mt-7">
+        <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-10 xl:gap-x-[74px] items-start">
+          <div>
+            <span class="block text-[11px] uppercase tracking-[0.18em] text-[#5c5c5c]">
+              {tipo} {operationLabel}
+            </span>
 
-          <!-- Métricas / Medidas -->
-          <div class="border-y border-[#e8e3dc]">
-            <div
-              class:list={[
-                "grid grid-cols-2 gap-y-5 py-6",
-                cuartoUtil === "Sí" ? "sm:grid-cols-5" : "sm:grid-cols-4",
-              ]}
-            >
-              {medidas.map((item, i) => (
-                <div
-                  class={
-                    i > 0 ? "sm:border-l sm:border-[#e8e3dc] sm:pl-[18px]" : ""
-                  }
-                >
-                  <svg
-                    class="mb-2 h-5 w-5 text-[#6b6b6b]"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.6"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d={item.icon} />
-                  </svg>
-                  <span class="block text-[13px] text-[#6b6b6b]">
-                    {item.label}
-                  </span>
-                  <span class="mt-1.5 block text-[26px] leading-8 font-normal text-[#2b2b2b]">
-                    {item.value}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
+            <h1 class="mt-3 text-[34px] sm:text-[24px] xl:text-[36px] font-normal leading-[1.1] tracking-[-0.025em] text-[#2b2b2b]">
+              Un balcón para empezar el día.
+            </h1>
 
-          <!-- Pestañas de ancla -->
-          <nav class="border-b border-[#e8e3dc]">
-            <div class="flex items-center gap-10 py-[26px] text-[14px] text-[#333333]">
-              <a href="#el-espacio" class="hover:text-black transition-colors">
-                El espacio
-              </a>
-              <a
-                href="#caracteristicas"
-                class="hover:text-black transition-colors"
+            <div class="mt-6 mb-8 flex items-center gap-2.5 text-[14px] text-[#5c5c5c]">
+              <svg
+                class="h-4 w-4 shrink-0"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
               >
-                Características
-              </a>
-              <a href="#ubicacion" class="hover:text-black transition-colors">
-                Ubicación
-              </a>
+                <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path>
+                <circle cx="12" cy="10" r="3"></circle>
+              </svg>
+              <span>{ubicacion || "Ubicación no informada"}</span>
             </div>
-          </nav>
 
-          <!-- Sección El Espacio -->
-          <section id="el-espacio" class="pt-10 scroll-mt-28">
-            <h2 class="text-[28px] font-light leading-[1.2] tracking-[-0.02em] text-[#2b2b2b]">
-              Imagínate viviendo aquí.
-            </h2>
-            <p class="mt-5 text-[14px] leading-[27px] text-[#5c5c5c]">
-              {descripcion}
-            </p>
-
-            <div class="mt-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
-              {[1, 2, 3].map((n) => (
-                <figure
-                  class="gallery-tile group m-0 cursor-pointer"
-                  data-index={n}
-                >
-                  <div class="relative aspect-[1.2] overflow-hidden rounded-[20px] bg-[#f2eee8]">
-                    <img
-                      src={displayPhotos[n]}
-                      alt={altFoto(n)}
-                      class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  </div>
-                  <figcaption class="mt-3 text-[11px] leading-4 text-[#4a4a4a]">
-                    {`Foto ${n + 1}`}
-                    <span aria-hidden="true" class="ml-1 text-[9px]">
-                      ↗
+            <!-- Métricas / Medidas -->
+            <div class="border-y border-[#e8e3dc]">
+              <div
+                class:list={[
+                  "grid grid-cols-2 gap-y-5 py-6",
+                  cuartoUtil === "Sí" ? "sm:grid-cols-5" : "sm:grid-cols-4",
+                ]}
+              >
+                {medidas.map((item, i) => (
+                  <div
+                    class={
+                      i > 0
+                        ? "sm:border-l sm:border-[#e8e3dc] sm:pl-[18px]"
+                        : ""
+                    }
+                  >
+                    <svg
+                      class="mb-2 h-5 w-5 text-[#6b6b6b]"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.6"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d={item.icon} />
+                    </svg>
+                    <span class="block text-[13px] text-[#6b6b6b]">
+                      {item.label}
                     </span>
-                  </figcaption>
-                </figure>
-              ))}
-            </div>
-          </section>
-
-          <!-- Sección Características -->
-          <section id="caracteristicas" class="pt-10 scroll-mt-28">
-            <h2 class="text-[28px] font-light leading-[1.2] tracking-[-0.02em] text-[#2b2b2b]">
-              Características informadas.
-            </h2>
-
-            {detalles.length > 0 ? (
-              <div class="mt-6 grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-[17px] text-[13px] text-[#3a3a3a]">
-                {detalles.map((detalle) => (
-                  <div class="flex items-center gap-4">
-                    <span>{detalle}</span>
+                    <span class="mt-1.5 block text-[26px] leading-8 font-normal text-[#2b2b2b]">
+                      {item.value}
+                    </span>
                   </div>
                 ))}
               </div>
-            ) : (
-              <p class="mt-6 text-[13px] text-[#6b6b6b]">
-                No se informaron características adicionales.
-              </p>
-            )}
-          </section>
+            </div>
 
-          <!-- Sección Ubicación con Google Maps -->
-          <PropertyMap
-            latitud={latitud}
-            longitud={longitud}
-            tipo={tipo}
+            <!-- Pestañas de ancla -->
+            <nav class="border-b border-[#e8e3dc]">
+              <div class="flex items-center gap-10 py-[26px] text-[14px] text-[#333333]">
+                <a
+                  href="#el-espacio"
+                  class="hover:text-black transition-colors"
+                >
+                  El espacio
+                </a>
+                <a
+                  href="#caracteristicas"
+                  class="hover:text-black transition-colors"
+                >
+                  Características
+                </a>
+                <a href="#ubicacion" class="hover:text-black transition-colors">
+                  Ubicación
+                </a>
+              </div>
+            </nav>
+
+            <!-- Sección El Espacio -->
+            <section id="el-espacio" class="pt-10 scroll-mt-28">
+              <h2 class="text-[28px] font-light leading-[1.2] tracking-[-0.02em] text-[#2b2b2b]">
+                Imagínate viviendo aquí.
+              </h2>
+              <p class="mt-5 text-[14px] leading-[27px] text-[#5c5c5c]">
+                {descripcion}
+              </p>
+
+              <div class="mt-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                {[1, 2, 3].map((n) => (
+                  <figure
+                    class="gallery-tile group m-0 cursor-pointer"
+                    data-index={n}
+                  >
+                    <div class="relative aspect-[1.2] overflow-hidden rounded-[20px] bg-[#f2eee8]">
+                      <img
+                        src={displayPhotos[n]}
+                        alt={altFoto(n)}
+                        class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </div>
+                    <figcaption class="mt-3 text-[11px] leading-4 text-[#4a4a4a]">
+                      {`Foto ${n + 1}`}
+                      <span aria-hidden="true" class="ml-1 text-[9px]">
+                        ↗
+                      </span>
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+            </section>
+
+            <!-- Sección Características -->
+            <section id="caracteristicas" class="pt-10 scroll-mt-28">
+              <h2 class="text-[28px] font-light leading-[1.2] tracking-[-0.02em] text-[#2b2b2b]">
+                Características informadas.
+              </h2>
+
+              {detalles.length > 0 ? (
+                <div class="mt-6 grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-[17px] text-[13px] text-[#3a3a3a]">
+                  {detalles.map((detalle) => (
+                    <div class="flex items-center gap-4">
+                      <span>{detalle}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p class="mt-6 text-[13px] text-[#6b6b6b]">
+                  No se informaron características adicionales.
+                </p>
+              )}
+            </section>
+
+            <!-- Sección Ubicación con Google Maps -->
+            <PropertyMap
+              latitud={latitud}
+              longitud={longitud}
+              tipo={tipo}
+              barrio={barrio}
+              ciudad={ciudad}
+            />
+
+            <!-- Sección Inmuebles Similares -->
+            <PropertySimilar codigo={codigo} />
+          </div>
+
+          <!-- Panel lateral fijo -->
+          <PropertySidebar
+            branchId={
+              Astro.params.branchId ??
+              (branchId !== undefined ? String(branchId) : undefined)
+            }
+            price={formattedPrice}
+            operation={operation}
+            codigo={codigo}
+            ccAcquisition={String(
+              asesor?.cedtercero || asesor?.CedTercero || "",
+            )}
             barrio={barrio}
             ciudad={ciudad}
+            telefonoAsesor={telefonoOriginal}
+            admonIncluida={admonIncluida}
           />
-
-          <!-- Sección Inmuebles Similares -->
-          <PropertySimilar codigo={codigo} />
         </div>
-
-        <!-- Panel lateral fijo -->
-        <PropertySidebar
-          branchId={
-            Astro.params.branchId ??
-            (branchId !== undefined ? String(branchId) : undefined)
-          }
-          price={formattedPrice}
-          operation={operation}
-          codigo={codigo}
-          ccAcquisition={String(asesor?.cedtercero || asesor?.CedTercero || "")}
-          barrio={barrio}
-          ciudad={ciudad}
-          telefonoAsesor={telefonoOriginal}
-          admonIncluida={admonIncluida}
-        />
       </div>
-    </div>
-  </main>
+    </main>
 
-  <!-- Datos pasados al script cliente para el Lightbox y favoritos -->
-  <script
-    id="property-gallery-data"
-    type="application/json"
-    set:html={JSON.stringify({
-      galeria,
-      codigo,
-      cedtercero: asesor?.cedtercero || asesor?.CedTercero || "",
-    })}
-  />
-</Layout>
+    <!-- Datos pasados al script cliente para el Lightbox y favoritos -->
+    <script
+      id="property-gallery-data"
+      type="application/json"
+      set:html={JSON.stringify({
+        galeria,
+        codigo,
+        cedtercero: asesor?.cedtercero || asesor?.CedTercero || "",
+      })}
+    />
+  </Layout>
+)}
 
 <script src="../../scripts/propertyDetail.ts"></script>
