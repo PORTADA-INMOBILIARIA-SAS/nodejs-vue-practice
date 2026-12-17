@@ -91,21 +91,17 @@ const legalDocs = [
               column.twoColumns ? "sm:columns-2 sm:gap-x-8" : "",
             ]}
           >
-            {column.links
-              .filter((link) => link.href !== "/promote-property")
-              .map((link) => (
-                <li class="mb-[11px] break-inside-avoid" hidden={link.hidden}>
-                  <a
-                    href={link.href === "/contact" ? undefined : link.href}
-                    aria-disabled={
-                      link.href === "/contact" ? "true" : undefined
-                    }
-                    class="text-[13px] leading-5 text-[#5e5e68] transition-colors hover:text-[#2a2a33]"
-                  >
-                    {link.label}
-                  </a>
-                </li>
-              ))}
+            {column.links.map((link) => (
+              <li class="mb-[11px] break-inside-avoid" hidden={link.hidden}>
+                <a
+                  href={link.href === "/contact" ? undefined : link.href}
+                  aria-disabled={link.href === "/contact" ? "true" : undefined}
+                  class="text-[13px] leading-5 text-[#5e5e68] transition-colors hover:text-[#2a2a33]"
+                >
+                  {link.label}
+                </a>
+              </li>
+            ))}
           </ul>
         </nav>
       ))}

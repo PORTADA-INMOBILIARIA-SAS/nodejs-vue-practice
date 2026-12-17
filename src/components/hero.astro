@@ -1,6 +1,7 @@
 ---
 const RUTA_BUSQUEDA = "/search"
 const RUTA_PUBLICAR = "/promote-property"
+const esPublicar = Astro.url.pathname === RUTA_PUBLICAR
 ---
 
 <section
@@ -26,301 +27,370 @@ const RUTA_PUBLICAR = "/promote-property"
     <div class="w-full max-w-[506px] rounded-[32px] bg-[#fffffffb] px-[29px] pt-[29px] pb-5 text-[14px] text-[#30303b] shadow-2xl lg:ml-[8%]">
       <!-- Pestañas Superiores (Nivel 1): Buscar inmuebles / Publicar mi inmueble -->
       <div class="flex items-center gap-7 border-b border-[#f0ece5]">
-        <button
-          type="button"
+        <a
+          href="/"
           id="tab-top-buscar"
-          class="relative pb-3 text-[15px] font-medium text-[#1e1e24] transition-colors"
+          class:list={[
+            "relative pb-3 text-[15px] transition-colors",
+            esPublicar
+              ? "font-normal text-[#75716b]"
+              : "font-medium text-[#1e1e24]",
+          ]}
         >
           Buscar inmuebles
-          <span class="absolute bottom-0 left-0 h-[2.5px] w-full rounded-full bg-[#f4a39d]"></span>
-        </button>
+          {!esPublicar && (
+            <span class="absolute bottom-0 left-0 h-[2.5px] w-full rounded-full bg-[#f4a39d]"></span>
+          )}
+        </a>
 
         <a
           href={RUTA_PUBLICAR}
-          hidden
           id="tab-top-publicar"
-          class="pb-3 text-[15px] font-normal text-[#75716b] transition-colors hover:text-[#1e1e24]"
+          class:list={[
+            "relative pb-3 text-[15px] transition-colors hover:text-[#1e1e24]",
+            esPublicar
+              ? "font-medium text-[#1e1e24]"
+              : "font-normal text-[#75716b]",
+          ]}
         >
           Publicar mi inmueble
+          {esPublicar && (
+            <span class="absolute bottom-0 left-0 h-[2.5px] w-full rounded-full bg-[#f4a39d]"></span>
+          )}
         </a>
       </div>
 
-      <!-- Título Dinámico -->
-      <h1
-        id="hero-search-title"
-        class="mt-7 text-[length:clamp(32px,3.2vw,44px)] font-light leading-[1.12] tracking-tight text-[#1e1e24]"
-      >
-        Arrienda un hogar para llamar tuyo
-      </h1>
-
-      <!-- Pestañas de Modalidad (Nivel 2): Arrendar / Comprar -->
-      <div class="mt-6 flex items-center gap-6 border-b border-[#f0ece5]">
-        <button
-          type="button"
-          data-mode="rent"
-          class="mode-btn relative pb-2 text-[14px] font-medium text-[#1e1e24] transition-colors"
+      <div hidden={!esPublicar}>
+        <h1 class="mt-7 text-[length:clamp(32px,3.2vw,44px)] font-light leading-[1.12] tracking-tight text-[#1e1e24]">
+          Tu inmueble tiene mucho por vivir
+        </h1>
+        <form
+          id="form-publicar"
+          action="/publicar-inmueble"
+          method="get"
+          class="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2"
         >
-          Arrendar
-          <span class="mode-indicator absolute bottom-0 left-0 h-[2px] w-full rounded-full bg-[#f4a39d]"></span>
-        </button>
-        <button
-          type="button"
-          data-mode="sale"
-          class="mode-btn relative pb-2 text-[14px] font-normal text-[#75716b] transition-colors hover:text-[#1e1e24]"
-        >
-          Comprar
-          <span class="mode-indicator absolute bottom-0 left-0 hidden h-[2px] w-full rounded-full bg-[#f4a39d]"></span>
-        </button>
-      </div>
-
-      <!-- Formulario de Búsqueda -->
-      <form
-        id="form-busqueda"
-        action={RUTA_BUSQUEDA}
-        method="get"
-        class="mt-6 flex flex-col gap-4"
-      >
-        <input type="hidden" name="mode" id="input-mode" value="rent" />
-        <input type="hidden" name="city" id="hero-city" />
-        <input type="hidden" name="cityId" id="hero-city-id" />
-
-        <!-- Fila 1: Ciudad y Barrio -->
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <!-- Campo Ciudad -->
-          <div class="flex flex-col justify-center rounded-2xl border border-[#e8e4dc] bg-white px-4 py-2.5 transition-colors focus-within:border-[#1e1e24]">
-            <label
-              for="select-ciudad"
-              class="text-[11.5px] font-normal text-[#75716b]"
-            >
-              Ciudad
-            </label>
-            <div class="relative flex items-center">
-              <select
-                id="select-ciudad"
-                class="w-full appearance-none bg-transparent pr-6 text-[14.5px] font-normal text-[#1e1e24] outline-none cursor-pointer"
-              >
-                <option value="">Cargando ciudades…</option>
-              </select>
-              <svg
-                class="pointer-events-none absolute right-0 h-4 w-4 text-[#75716b]"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="m6 9 6 6 6-6"
-                />
-              </svg>
-            </div>
-          </div>
-
-          <!-- Campo Barrio -->
-          <div class="flex flex-col justify-center rounded-2xl border border-[#e8e4dc] bg-white px-4 py-2.5 transition-colors focus-within:border-[#1e1e24]">
-            <label
-              for="select-barrio"
-              class="text-[11.5px] font-normal text-[#75716b]"
-            >
-              Barrio
-            </label>
-            <div class="relative flex items-center">
-              <select
-                id="select-barrio"
-                name="barrio"
-                disabled
-                class="w-full appearance-none bg-transparent pr-6 text-[14.5px] font-normal text-[#1e1e24] outline-none cursor-pointer"
-              >
-                <option value="">Todos los barrios</option>
-              </select>
-              <input type="hidden" name="barrioId" id="hero-barrio-id" />
-              <svg
-                class="pointer-events-none absolute right-0 h-4 w-4 text-[#75716b]"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="m6 9 6 6 6-6"
-                />
-              </svg>
-            </div>
-          </div>
-        </div>
-
-        <div class="flex flex-col justify-center rounded-2xl border border-[#e8e4dc] bg-white px-4 py-2.5 transition-colors focus-within:border-[#1e1e24]">
-          <label
-            for="select-municipio"
-            class="text-[11.5px] font-normal text-[#75716b]"
-          >
-            Municipio
-          </label>
-          <div class="relative flex items-center">
+          <label class="flex min-h-[65.6px] flex-col justify-center rounded-xl border border-[#e8e4dc] bg-white px-3 py-[11px] text-[12px] text-[#75716b]">
+            Quiero
             <select
-              id="select-municipio"
-              class="w-full cursor-pointer appearance-none bg-transparent pr-6 text-[14.5px] font-normal text-[#1e1e24] outline-none"
-              disabled
+              name="gestion"
+              class="mt-1 w-full bg-transparent text-[14px] text-[#1e1e24] outline-none"
             >
-              <option value="">Cargando municipios…</option>
+              <option>Quiero arrendarlo</option>
+              <option>Quiero venderlo</option>
             </select>
-            <svg
-              class="pointer-events-none absolute right-0 h-4 w-4 text-[#75716b]"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              aria-hidden="true"
+          </label>
+          <label class="flex min-h-[65.6px] flex-col justify-center rounded-xl border border-[#e8e4dc] bg-white px-3 py-[11px] text-[12px] text-[#75716b]">
+            Ciudad
+            <select
+              name="ciudad"
+              class="mt-1 w-full bg-transparent text-[14px] text-[#1e1e24] outline-none"
             >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                d="m6 9 6 6 6-6"
-              />
-            </svg>
-          </div>
-        </div>
-
-        <!-- Fila 2: Valor máximo y Habitaciones -->
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <!-- Campo Valor Máximo -->
-          <div class="flex flex-col justify-center rounded-2xl border border-[#e8e4dc] bg-white px-4 py-2.5 transition-colors focus-within:border-[#1e1e24]">
-            <label
-              for="select-presupuesto"
-              class="text-[11.5px] font-normal text-[#75716b]"
+              <option>Medellín</option>
+              <option>Bogotá</option>
+            </select>
+          </label>
+          <label class="flex min-h-[65.6px] flex-col justify-center rounded-xl border border-[#e8e4dc] bg-white px-3 py-[11px] text-[12px] text-[#75716b]">
+            Tipo de inmueble
+            <select
+              name="tipo"
+              class="mt-1 w-full bg-transparent text-[14px] text-[#1e1e24] outline-none"
             >
-              Valor máximo
-            </label>
-            <div class="relative flex items-center">
-              <select
-                id="select-presupuesto"
-                name="budget"
-                class="w-full appearance-none bg-transparent pr-6 text-[14.5px] font-normal text-[#1e1e24] outline-none cursor-pointer"
-              >
-                <option value="">Sin límite</option>
-                <option value="1500000">$ 1.500.000</option>
-                <option value="2000000">$ 2.000.000</option>
-                <option value="3000000">$ 3.000.000</option>
-                <option value="5000000">$ 5.000.000</option>
-                <option value="8000000">$ 8.000.000</option>
-                <option value="8000000+">$ 8.000.000 o más</option>
-              </select>
-              <input type="hidden" name="minBudget" id="hero-min-budget" />
-              <svg
-                class="pointer-events-none absolute right-0 h-4 w-4 text-[#75716b]"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="m6 9 6 6 6-6"
-                />
-              </svg>
-            </div>
-          </div>
-
-          <!-- Campo Habitaciones -->
-          <div class="flex flex-col justify-center rounded-2xl border border-[#e8e4dc] bg-white px-4 py-2.5 transition-colors focus-within:border-[#1e1e24]">
-            <label
-              for="select-habitaciones"
-              class="text-[11.5px] font-normal text-[#75716b]"
-            >
-              Habitaciones
-            </label>
-            <div class="relative flex items-center">
-              <select
-                id="select-habitaciones"
-                name="bedrooms"
-                class="w-full appearance-none bg-transparent pr-6 text-[14.5px] font-normal text-[#1e1e24] outline-none cursor-pointer"
-              >
-                <option value="">Cualquiera</option>
-                <option value="1">1</option>
-                <option value="2">2</option>
-                <option value="3">3</option>
-                <option value="4">4</option>
-                <option value="5">5 o más</option>
-              </select>
-              <svg
-                class="pointer-events-none absolute right-0 h-4 w-4 text-[#75716b]"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="m6 9 6 6 6-6"
-                />
-              </svg>
-            </div>
-          </div>
-        </div>
-
-        <!-- Botón Principal -->
-        <button
-          type="submit"
-          class="mt-2 flex h-[64px] w-full cursor-pointer items-center justify-center rounded-xl bg-[#2e3040] text-[15px] font-medium text-white transition-colors hover:bg-[#1f212d]"
+              <option>Apartamento</option>
+              <option>Casa</option>
+              <option>Local</option>
+              <option>Oficina</option>
+              <option>Bodega</option>
+              <option>Lote</option>
+              <option>Otro</option>
+            </select>
+          </label>
+          <button
+            type="submit"
+            class="min-h-[65.6px] rounded-xl bg-[#34343e] px-[21px] py-[13px] text-[13px] font-medium text-white transition-colors hover:bg-[#1f212d]"
+          >
+            Empezar mi publicación
+          </button>
+        </form>
+      </div>
+      <div hidden={esPublicar}>
+        <!-- Título Dinámico -->
+        <h1
+          id="hero-search-title"
+          class="mt-7 text-[length:clamp(32px,3.2vw,44px)] font-light leading-[1.12] tracking-tight text-[#1e1e24]"
         >
-          Buscar inmuebles
-        </button>
+          Arrienda un hogar para llamar tuyo
+        </h1>
 
-        <!-- Acordeón / Enlace para buscar por código -->
-        <div class="mt-2">
+        <!-- Pestañas de Modalidad (Nivel 2): Arrendar / Comprar -->
+        <div class="mt-6 flex items-center gap-6 border-b border-[#f0ece5]">
           <button
             type="button"
-            id="toggle-codigo"
-            aria-expanded="false"
-            aria-controls="box-codigo"
-            class="inline-flex min-h-12 max-w-full cursor-pointer items-center gap-2.5 rounded-xl border border-[#c4c1bc] bg-[#e8e6e2] px-4 py-3 text-left text-[14px] font-semibold text-[#2b2b2b] transition-[transform,box-shadow,background-color,border-color] duration-200 hover:-translate-y-1 hover:border-[#aaa39a] hover:bg-[#d2cfca] hover:shadow-lg active:scale-[0.97] active:bg-[#bbb7b1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2e3040] motion-reduce:transform-none motion-reduce:transition-none"
+            data-mode="rent"
+            class="mode-btn relative pb-2 text-[14px] font-medium text-[#1e1e24] transition-colors"
           >
-            <svg
-              class="h-[22px] w-[22px] shrink-0"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.7"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
+            Arrendar
+            <span class="mode-indicator absolute bottom-0 left-0 h-[2px] w-full rounded-full bg-[#f4a39d]"></span>
+          </button>
+          <button
+            type="button"
+            data-mode="sale"
+            class="mode-btn relative pb-2 text-[14px] font-normal text-[#75716b] transition-colors hover:text-[#1e1e24]"
+          >
+            Comprar
+            <span class="mode-indicator absolute bottom-0 left-0 hidden h-[2px] w-full rounded-full bg-[#f4a39d]"></span>
+          </button>
+        </div>
+
+        <!-- Formulario de Búsqueda -->
+        <form
+          id="form-busqueda"
+          action={RUTA_BUSQUEDA}
+          method="get"
+          class="mt-6 flex flex-col gap-4"
+        >
+          <input type="hidden" name="mode" id="input-mode" value="rent" />
+          <input type="hidden" name="city" id="hero-city" />
+          <input type="hidden" name="cityId" id="hero-city-id" />
+
+          <!-- Fila 1: Ciudad y Barrio -->
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <!-- Campo Ciudad -->
+            <div class="flex flex-col justify-center rounded-2xl border border-[#e8e4dc] bg-white px-4 py-2.5 transition-colors focus-within:border-[#1e1e24]">
+              <label
+                for="select-ciudad"
+                class="text-[11.5px] font-normal text-[#75716b]"
+              >
+                Ciudad
+              </label>
+              <div class="relative flex items-center">
+                <select
+                  id="select-ciudad"
+                  class="w-full appearance-none bg-transparent pr-6 text-[14.5px] font-normal text-[#1e1e24] outline-none cursor-pointer"
+                >
+                  <option value="">Cargando ciudades…</option>
+                </select>
+                <svg
+                  class="pointer-events-none absolute right-0 h-4 w-4 text-[#75716b]"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="m6 9 6 6 6-6"
+                  />
+                </svg>
+              </div>
+            </div>
+
+            <!-- Campo Barrio -->
+            <div class="flex flex-col justify-center rounded-2xl border border-[#e8e4dc] bg-white px-4 py-2.5 transition-colors focus-within:border-[#1e1e24]">
+              <label
+                for="select-barrio"
+                class="text-[11.5px] font-normal text-[#75716b]"
+              >
+                Barrio
+              </label>
+              <div class="relative flex items-center">
+                <select
+                  id="select-barrio"
+                  name="barrio"
+                  disabled
+                  class="w-full appearance-none bg-transparent pr-6 text-[14.5px] font-normal text-[#1e1e24] outline-none cursor-pointer"
+                >
+                  <option value="">Todos los barrios</option>
+                </select>
+                <input type="hidden" name="barrioId" id="hero-barrio-id" />
+                <svg
+                  class="pointer-events-none absolute right-0 h-4 w-4 text-[#75716b]"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="m6 9 6 6 6-6"
+                  />
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-col justify-center rounded-2xl border border-[#e8e4dc] bg-white px-4 py-2.5 transition-colors focus-within:border-[#1e1e24]">
+            <label
+              for="select-municipio"
+              class="text-[11.5px] font-normal text-[#75716b]"
             >
-              <circle cx="11" cy="11" r="7"></circle>
-              <path d="m20 20-4-4"></path>
-            </svg>
-            ¿Tienes el código del inmueble? Búscalo aquí
+              Municipio
+            </label>
+            <div class="relative flex items-center">
+              <select
+                id="select-municipio"
+                class="w-full cursor-pointer appearance-none bg-transparent pr-6 text-[14.5px] font-normal text-[#1e1e24] outline-none"
+                disabled
+              >
+                <option value="">Cargando municipios…</option>
+              </select>
+              <svg
+                class="pointer-events-none absolute right-0 h-4 w-4 text-[#75716b]"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="m6 9 6 6 6-6"
+                />
+              </svg>
+            </div>
+          </div>
+
+          <!-- Fila 2: Valor máximo y Habitaciones -->
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <!-- Campo Valor Máximo -->
+            <div class="flex flex-col justify-center rounded-2xl border border-[#e8e4dc] bg-white px-4 py-2.5 transition-colors focus-within:border-[#1e1e24]">
+              <label
+                for="select-presupuesto"
+                class="text-[11.5px] font-normal text-[#75716b]"
+              >
+                Valor máximo
+              </label>
+              <div class="relative flex items-center">
+                <select
+                  id="select-presupuesto"
+                  name="budget"
+                  class="w-full appearance-none bg-transparent pr-6 text-[14.5px] font-normal text-[#1e1e24] outline-none cursor-pointer"
+                >
+                  <option value="">Sin límite</option>
+                  <option value="1500000">$ 1.500.000</option>
+                  <option value="2000000">$ 2.000.000</option>
+                  <option value="3000000">$ 3.000.000</option>
+                  <option value="5000000">$ 5.000.000</option>
+                  <option value="8000000">$ 8.000.000</option>
+                  <option value="8000000+">$ 8.000.000 o más</option>
+                </select>
+                <input type="hidden" name="minBudget" id="hero-min-budget" />
+                <svg
+                  class="pointer-events-none absolute right-0 h-4 w-4 text-[#75716b]"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="m6 9 6 6 6-6"
+                  />
+                </svg>
+              </div>
+            </div>
+
+            <!-- Campo Habitaciones -->
+            <div class="flex flex-col justify-center rounded-2xl border border-[#e8e4dc] bg-white px-4 py-2.5 transition-colors focus-within:border-[#1e1e24]">
+              <label
+                for="select-habitaciones"
+                class="text-[11.5px] font-normal text-[#75716b]"
+              >
+                Habitaciones
+              </label>
+              <div class="relative flex items-center">
+                <select
+                  id="select-habitaciones"
+                  name="bedrooms"
+                  class="w-full appearance-none bg-transparent pr-6 text-[14.5px] font-normal text-[#1e1e24] outline-none cursor-pointer"
+                >
+                  <option value="">Cualquiera</option>
+                  <option value="1">1</option>
+                  <option value="2">2</option>
+                  <option value="3">3</option>
+                  <option value="4">4</option>
+                  <option value="5">5 o más</option>
+                </select>
+                <svg
+                  class="pointer-events-none absolute right-0 h-4 w-4 text-[#75716b]"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="m6 9 6 6 6-6"
+                  />
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- Botón Principal -->
+          <button
+            type="submit"
+            class="mt-2 flex h-[64px] w-full cursor-pointer items-center justify-center rounded-xl bg-[#2e3040] text-[15px] font-medium text-white transition-colors hover:bg-[#1f212d]"
+          >
+            Buscar inmuebles
           </button>
 
-          <div id="box-codigo" hidden class="mt-3 flex-col gap-3 sm:flex-row">
-            <label
-              for="input-codigo-hero"
-              class="flex min-h-[82px] w-full flex-col justify-center rounded-xl border border-[#dedbe2] bg-white px-4 py-2 sm:w-[200px]"
-            >
-              <span class="text-[13px] text-[#5e5e68]">
-                Código del inmueble
-              </span>
-              <input
-                id="input-codigo-hero"
-                type="text"
-                name="code"
-                placeholder="Ingresa el código"
-                class="mt-1 w-full bg-transparent text-[14px] text-[#1e1e24] outline-none placeholder:text-[#75716b]"
-              />
-            </label>
+          <!-- Acordeón / Enlace para buscar por código -->
+          <div class="mt-2">
             <button
-              type="submit"
-              class="flex h-[65.6px] w-full cursor-pointer items-center justify-center self-center rounded-xl bg-[#34343e] px-[21px] py-[13px] text-[13px] font-medium text-white transition-colors hover:bg-[#1f212d] sm:w-[163.09px] sm:shrink-0"
+              type="button"
+              id="toggle-codigo"
+              aria-expanded="false"
+              aria-controls="box-codigo"
+              class="inline-flex min-h-12 max-w-full cursor-pointer items-center gap-2.5 rounded-xl border border-[#c4c1bc] bg-[#e8e6e2] px-4 py-3 text-left text-[14px] font-semibold text-[#2b2b2b] transition-[transform,box-shadow,background-color,border-color] duration-200 hover:-translate-y-1 hover:border-[#aaa39a] hover:bg-[#d2cfca] hover:shadow-lg active:scale-[0.97] active:bg-[#bbb7b1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2e3040] motion-reduce:transform-none motion-reduce:transition-none"
             >
-              Buscar por código
+              <svg
+                class="h-[22px] w-[22px] shrink-0"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="7"></circle>
+                <path d="m20 20-4-4"></path>
+              </svg>
+              ¿Tienes el código del inmueble? Búscalo aquí
             </button>
+
+            <div id="box-codigo" hidden class="mt-3 flex-col gap-3 sm:flex-row">
+              <label
+                for="input-codigo-hero"
+                class="flex min-h-[82px] w-full flex-col justify-center rounded-xl border border-[#dedbe2] bg-white px-4 py-2 sm:w-[200px]"
+              >
+                <span class="text-[13px] text-[#5e5e68]">
+                  Código del inmueble
+                </span>
+                <input
+                  id="input-codigo-hero"
+                  type="text"
+                  name="code"
+                  placeholder="Ingresa el código"
+                  class="mt-1 w-full bg-transparent text-[14px] text-[#1e1e24] outline-none placeholder:text-[#75716b]"
+                />
+              </label>
+              <button
+                type="submit"
+                class="flex h-[65.6px] w-full cursor-pointer items-center justify-center self-center rounded-xl bg-[#34343e] px-[21px] py-[13px] text-[13px] font-medium text-white transition-colors hover:bg-[#1f212d] sm:w-[163.09px] sm:shrink-0"
+              >
+                Buscar por código
+              </button>
+            </div>
           </div>
-        </div>
-      </form>
+        </form>
+      </div>
     </div>
   </div>
 </section>
