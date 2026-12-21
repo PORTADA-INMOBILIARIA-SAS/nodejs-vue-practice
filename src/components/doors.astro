@@ -26,7 +26,7 @@ const puertas = [
     titulo: "Una oportunidad para tu inmueble",
     texto: "Publica tu propiedad en arriendo o venta y empieza con nosotros.",
     enlace: "Quiero publicar",
-    href: "#",
+    href: "/descargar-app",
     fondo: "bg-[#fde3e0]",
   },
 ]
@@ -78,13 +78,9 @@ const bogota_url =
       </p>
     </div>
 
-    <div class="mt-[46px] grid grid-cols-1 divide-y divide-[#e6e2da] overflow-hidden rounded-[28px] border border-[#e6e2da] bg-white md:grid-cols-2 md:divide-x md:divide-y-0">
+    <div class="mt-[46px] grid grid-cols-1 divide-y divide-[#e6e2da] overflow-hidden rounded-[28px] border border-[#e6e2da] bg-white md:grid-cols-2 md:divide-x md:divide-y-0 lg:grid-cols-3">
       {puertas.map((puerta) => (
-        <article
-          hidden={puerta.id === "publicar"}
-          style={puerta.id === "publicar" ? "display: none" : undefined}
-          class="group relative flex flex-col px-[34px] py-[37px] transition-colors duration-200 hover:bg-[#faf8f4]"
-        >
+        <article class="group relative flex flex-col px-[34px] py-[37px] transition-colors duration-200 hover:bg-[#faf8f4]">
           <span
             class={`flex h-[65px] w-[65px] items-center justify-center rounded-full ${puerta.fondo}`}
           >
@@ -145,26 +141,22 @@ const bogota_url =
 
           <a
             href={puerta.href}
-            hidden={puerta.id === "publicar"}
-            style={puerta.id === "publicar" ? "display: none" : undefined}
-            class={`mt-auto flex items-center gap-3 pt-[34px] text-[13px] font-medium text-[#2a2a33] after:absolute after:inset-0 ${puerta.href === "#" ? "cursor-default opacity-60 pointer-events-none" : "hover:underline cursor-pointer"}`}
+            class="mt-auto flex items-center gap-3 pt-[34px] text-[13px] font-medium text-[#2a2a33] after:absolute after:inset-0 hover:underline cursor-pointer"
           >
             {puerta.enlace}
-            {puerta.href !== "#" && (
-              <svg
-                class="h-[18px] w-[18px] transition-transform duration-200 group-hover:translate-x-0.5"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M5 12h14" />
-                <path d="m12 5 7 7-7 7" />
-              </svg>
-            )}
+            <svg
+              class="h-[18px] w-[18px] transition-transform duration-200 group-hover:translate-x-0.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5 12h14" />
+              <path d="m12 5 7 7-7 7" />
+            </svg>
           </a>
         </article>
       ))}
@@ -287,10 +279,10 @@ const bogota_url =
           </li>
         </ol>
 
-        <button
-          type="button"
+        <a
+          href="/descargar-app"
           id="btn-consignar-inmueble"
-          class="mt-8 inline-flex h-11 w-fit cursor-pointer items-center gap-2.5 rounded-xl bg-[#2e3040] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#1f212d]"
+          class="mt-8 inline-flex h-11 w-fit items-center gap-2.5 rounded-xl bg-[#2e3040] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#1f212d]"
         >
           Descarga la app
           <svg
@@ -306,7 +298,7 @@ const bogota_url =
             <path d="M5 12h14"></path>
             <path d="m12 5 7 7-7 7"></path>
           </svg>
-        </button>
+        </a>
       </div>
     </div>
   </div>
@@ -378,7 +370,7 @@ const bogota_url =
         Google Play
       </a>
       <a
-        href="https://apps.apple.com/us/app/portada-inmobiliaria/id6756574428"
+        href="https://apps.apple.com/es/app/portada-inmobiliaria/id6756574428"
         target="_blank"
         rel="noopener noreferrer"
         class="flex flex-1 items-center justify-center gap-2 rounded-xl border border-[#e0dcd3] bg-white px-4 py-3 text-sm font-medium text-[#2a2a33] transition-colors hover:bg-[#faf8f4]"
@@ -396,40 +388,3 @@ const bogota_url =
     </div>
   </div>
 </div>
-
-<script>
-  const btn_consignar = document.getElementById("btn-consignar-inmueble")
-  const modal_app = document.getElementById("modal-descargar-app")
-  const btn_cerrar_modal = document.getElementById("btn-cerrar-modal-app")
-
-  function openAppModal() {
-    if (!modal_app) return
-    modal_app.classList.remove("hidden")
-    modal_app.classList.add("flex")
-  }
-
-  function closeAppModal() {
-    if (!modal_app) return
-    modal_app.classList.add("hidden")
-    modal_app.classList.remove("flex")
-  }
-
-  btn_consignar?.addEventListener("click", openAppModal)
-  btn_cerrar_modal?.addEventListener("click", closeAppModal)
-
-  modal_app?.addEventListener("click", (event) => {
-    if (event.target === modal_app) {
-      closeAppModal()
-    }
-  })
-
-  document.addEventListener("keydown", (event) => {
-    if (
-      event.key === "Escape" &&
-      modal_app &&
-      !modal_app.classList.contains("hidden")
-    ) {
-      closeAppModal()
-    }
-  })
-</script>

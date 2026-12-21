@@ -44,8 +44,8 @@ const faqs: FaqItem[] = [
   },
   {
     q: "¿Puedo publicar un inmueble para arrendar o vender?",
-    a: "Sí. En “Publica tu inmueble” encontrarás el acceso al formulario de Portada para registrar sus características, revisar las fotos y ver el anuncio de ejemplo. También puedes hablar con el equipo para recibir orientación.",
-    link: { text: "Registrar mi inmueble", href: "/promote-property" },
+    a: "Sí. Descarga la aplicación de Portada para registrar tu inmueble desde tu dispositivo.",
+    link: { text: "Descargar la app", href: "/descargar-app" },
   },
   {
     q: "¿Cómo solicito mantenimiento?",
@@ -248,8 +248,8 @@ const arrow = '<path d="M3 10h13M11 5l5 5-5 5"/>'
         </div>
         <div class="guide-card-body">
           <h3 class="guide-card-title">Prepara tu propiedad para las fotos</h3>
-          <a href="/promote-property" class="guide-link">
-            Leer guía →
+          <a href="/descargar-app" class="guide-link">
+            Descargar la app →
           </a>
         </div>
       </div>
@@ -334,49 +334,47 @@ const arrow = '<path d="M3 10h13M11 5l5 5-5 5"/>'
     </div>
 
     <div class="faq-list">
-      {faqs
-        .filter((item) => item.link?.href !== "/promote-property")
-        .map((item) => (
-          <details
-            class="faq-item"
-            hidden={item.hidden}
-            style={item.hidden ? "display: none" : undefined}
-          >
-            <summary>
-              <span>{item.q}</span>
-              <svg
-                class="chevron"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="m6 9 6 6 6-6" />
-              </svg>
-            </summary>
-            <div class="faq-answer">
-              <p>{item.a}</p>
-              {item.link &&
-                (item.link.modal ? (
-                  <button type="button" class="answer-link" data-open-pay>
-                    {item.link.text} →
-                  </button>
-                ) : (
-                  <a
-                    class="answer-link"
-                    href={item.link.href || "#"}
-                    hidden={item.link.hidden}
-                    style={item.link.hidden ? "display: none" : undefined}
-                  >
-                    {item.link.text} →
-                  </a>
-                ))}
-            </div>
-          </details>
-        ))}
+      {faqs.map((item) => (
+        <details
+          class="faq-item"
+          hidden={item.hidden}
+          style={item.hidden ? "display: none" : undefined}
+        >
+          <summary>
+            <span>{item.q}</span>
+            <svg
+              class="chevron"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </summary>
+          <div class="faq-answer">
+            <p>{item.a}</p>
+            {item.link &&
+              (item.link.modal ? (
+                <button type="button" class="answer-link" data-open-pay>
+                  {item.link.text} →
+                </button>
+              ) : (
+                <a
+                  class="answer-link"
+                  href={item.link.href || "#"}
+                  hidden={item.link.hidden}
+                  style={item.link.hidden ? "display: none" : undefined}
+                >
+                  {item.link.text} →
+                </a>
+              ))}
+          </div>
+        </details>
+      ))}
     </div>
   </section>
 </div>
