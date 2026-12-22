@@ -1148,7 +1148,15 @@ const admonIncluida =
                 body: JSON.stringify({
                   code,
                   branchId: form.dataset.branchId || undefined,
-                  acquisitionId: form.dataset.acquisitionId || undefined,
+                  ccAcquisition: (() => {
+                    try {
+                      return (
+                        sessionStorage.getItem("cc_acquisition") || undefined
+                      )
+                    } catch {
+                      return undefined
+                    }
+                  })(),
                   internalId: form.dataset.internalId || undefined,
                   date: dateInput.value,
                   time: time.value,
