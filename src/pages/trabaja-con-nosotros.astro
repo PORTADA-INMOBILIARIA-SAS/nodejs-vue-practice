@@ -1,0 +1,285 @@
+---
+import Layout from "../layouts/Layout.astro"
+import Navbar from "../components/navbar.astro"
+
+const inputClass =
+  "mt-2 h-12 w-full rounded-xl border border-[#e6e2da] bg-[#faf8f4] px-4 text-sm text-[#30303b] outline-none transition-colors placeholder:text-[#a5a1a0] hover:border-[#d4cfc5] focus:border-[#e99788] focus:bg-white focus:ring-2 focus:ring-[#f4d8d3]"
+const labelClass = "block text-sm font-medium text-[#30303b]"
+---
+
+<Layout
+  title="Trabaja con nosotros - Portada Inmobiliaria"
+  description="Comparte tu experiencia y postúlate para trabajar con Portada Inmobiliaria."
+>
+  <Navbar transition:persist />
+  <main class="min-h-screen bg-[#fdfbf7] px-4 py-10 text-[#30303b] sm:px-6 lg:py-14">
+    <section class="mx-auto max-w-5xl overflow-hidden rounded-[28px] border border-[#ece8e0] bg-white shadow-[0_12px_36px_rgba(42,42,51,0.07)]">
+      <div class="relative overflow-hidden border-b border-[#ece8e0] bg-[#f8f5ef] px-6 py-8 sm:px-10 sm:py-9 lg:px-12">
+        <div
+          aria-hidden="true"
+          class="absolute -right-8 -top-16 h-48 w-48 rounded-full border-[26px] border-[#e8e1d7]/40"
+        ></div>
+        <div class="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <span class="inline-flex items-center gap-2 rounded-full border border-[#eaded8] bg-white/75 px-3 py-1.5 text-[10px] font-medium uppercase tracking-[0.2em] text-[#9b6259]">
+              <span class="h-1.5 w-1.5 rounded-full bg-[#f4a39d]"></span>{" "}
+              Personas Portada
+            </span>
+            <h1 class="mt-4 text-3xl font-medium tracking-tight text-[#2a2a33] sm:text-4xl">
+              Trabaja con nosotros
+            </h1>
+            <p class="mt-2 max-w-xl text-sm leading-6 text-[#6b6b75]">
+              Nos alegra que quieras ser parte de Portada. Cuéntanos un poco de
+              ti y comparte tu hoja de vida.
+            </p>
+          </div>
+          <div
+            class="flex h-[68px] w-[68px] shrink-0 items-center justify-center self-start rounded-[21px] bg-[#fde3e0] text-[#2e3040] sm:self-center"
+            aria-hidden="true"
+          >
+            <svg
+              class="h-9 w-9"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+              <circle cx="10" cy="7" r="4" />
+              <path d="M20 8v6m3-3h-6" />
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-5 sm:p-9 lg:p-12">
+        <div class="mb-8 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h2 class="text-xl font-medium text-[#2a2a33]">
+              Tus datos personales
+            </h2>
+            <p class="mt-1 text-sm text-[#85838b]">
+              Los campos con <span class="font-semibold text-[#bd554b]">*</span>{" "}
+              son obligatorios.
+            </p>
+          </div>
+          <span class="mt-2 inline-flex w-fit items-center gap-2 rounded-full bg-[#fff3f0] px-3 py-1.5 text-xs font-medium text-[#9b6259] sm:mt-0">
+            <svg
+              class="h-4 w-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 11v5m0-8h.01" />
+            </svg>
+            Toma unos minutos
+          </span>
+        </div>
+
+        <ol
+          id="postulacion-pasos"
+          class="mb-9"
+          aria-label="Paso del formulario"
+        >
+          <li
+            data-step-indicator="0"
+            class="flex items-center gap-3 text-sm font-medium text-[#9b6259]"
+          >
+            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[#e99788] bg-[#fff3f0]">
+              1
+            </span>
+            <span>Datos personales</span>
+          </li>
+        </ol>
+
+        <form id="form-postulacion" novalidate>
+          <section data-form-step="0" aria-label="Datos personales">
+            <div class="grid gap-x-5 gap-y-5 sm:grid-cols-2">
+              <label class={labelClass}>
+                Nombre y apellido <span class="text-[#bd554b]">*</span>
+                <input
+                  class={inputClass}
+                  name="nombre"
+                  autocomplete="name"
+                  required
+                />
+              </label>
+              <label class={labelClass}>
+                Número de cédula <span class="text-[#bd554b]">*</span>
+                <input
+                  class={inputClass}
+                  name="cedula"
+                  inputmode="numeric"
+                  required
+                />
+              </label>
+              <label class={labelClass}>
+                Correo electrónico <span class="text-[#bd554b]">*</span>
+                <input
+                  class={inputClass}
+                  type="email"
+                  name="correo"
+                  autocomplete="email"
+                  required
+                />
+              </label>
+              <label class={labelClass}>
+                Teléfono de contacto
+                <input
+                  class={inputClass}
+                  type="tel"
+                  name="telefono"
+                  autocomplete="tel"
+                />
+              </label>
+              <label class={labelClass}>
+                Departamento <span class="text-[#bd554b]">*</span>
+                <select class={inputClass} name="departamento" required>
+                  <option value="">Selecciona un departamento</option>
+                  <option>Antioquia</option>
+                  <option>Atlántico</option>
+                  <option>Bogotá D. C.</option>
+                  <option>Cundinamarca</option>
+                  <option>Valle del Cauca</option>
+                  <option>Otro</option>
+                </select>
+              </label>
+              <label class={labelClass}>
+                Ciudad <span class="text-[#bd554b]">*</span>
+                <input
+                  class={inputClass}
+                  name="ciudad"
+                  autocomplete="address-level2"
+                  required
+                />
+              </label>
+              <label class={labelClass}>
+                Localidad
+                <input class={inputClass} name="localidad" />
+              </label>
+              <fieldset class="sm:col-span-1">
+                <legend class={labelClass}>
+                  Disponibilidad para trasladarse{" "}
+                  <span class="text-[#bd554b]">*</span>
+                </legend>
+                <div class="mt-3 flex gap-6 text-sm text-[#55545d]">
+                  <label class="flex items-center gap-2">
+                    <input
+                      type="radio"
+                      name="traslado"
+                      value="Sí"
+                      required
+                      class="accent-[#9b6259]"
+                    />{" "}
+                    Sí
+                  </label>
+                  <label class="flex items-center gap-2">
+                    <input
+                      type="radio"
+                      name="traslado"
+                      value="No"
+                      required
+                      class="accent-[#9b6259]"
+                    />{" "}
+                    No
+                  </label>
+                </div>
+              </fieldset>
+              <label class={`${labelClass} sm:col-span-1`}>
+                Hoja de vida <span class="text-[#bd554b]">*</span>
+                <input
+                  class={`${inputClass} h-auto min-h-12 py-2`}
+                  type="file"
+                  name="hoja_de_vida"
+                  accept=".pdf,.doc,.docx"
+                  required
+                />
+                <span class="mt-1 block text-xs font-normal text-[#85838b]">
+                  PDF, DOC o DOCX. Máximo 10 MB.
+                </span>
+              </label>
+            </div>
+          </section>
+
+          <div
+            id="postulacion-error"
+            class="mt-5 hidden rounded-xl border border-[#f0c7c1] bg-[#fff3f0] px-4 py-3 text-sm text-[#873f38]"
+            role="alert"
+          ></div>
+          <div class="mt-8 flex flex-col-reverse gap-3 border-t border-[#f0ece5] pt-6 sm:flex-row sm:items-center sm:justify-between">
+            <a
+              href="/"
+              class="text-sm text-[#6b6b75] underline underline-offset-4 hover:text-[#30303b]"
+            >
+              Volver al inicio
+            </a>
+            <div class="flex justify-end gap-3">
+              <button
+                type="submit"
+                class="h-11 rounded-xl bg-[#34343e] px-6 text-sm font-medium text-white transition-colors hover:bg-[#1f212d]"
+              >
+                Enviar postulación
+              </button>
+            </div>
+          </div>
+          <p class="mt-5 text-xs leading-5 text-[#85838b]">
+            La recepción de tu información no implica la aceptación de la
+            postulación. Tus datos se tratarán de acuerdo con nuestra{" "}
+            <a
+              class="text-[#9b6259] underline underline-offset-2"
+              href="https://portadainmobiliaria.com/Terminos%26Condiciones/Politica_Tratamiento_Datos_Personales.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              política de tratamiento de datos personales
+            </a>
+            .
+          </p>
+          <p
+            id="postulacion-envio-pendiente"
+            class="mt-3 text-xs text-[#9b6259]"
+          >
+            El envío de postulaciones quedará conectado cuando definamos el
+            correo o sistema de recepción.
+          </p>
+        </form>
+      </div>
+    </section>
+  </main>
+</Layout>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>("#form-postulacion")
+  if (form) {
+    const error = form.querySelector<HTMLElement>("#postulacion-error")
+    const pending = form.querySelector<HTMLElement>(
+      "#postulacion-envio-pendiente",
+    )
+    form.addEventListener("submit", (event) => {
+      event.preventDefault()
+      if (!form.reportValidity()) return
+      const file = form.querySelector<HTMLInputElement>(
+        'input[name="hoja_de_vida"]',
+      )?.files?.[0]
+      if (file && file.size > 10 * 1024 * 1024) {
+        if (error) {
+          error.textContent = "La hoja de vida supera el máximo de 10 MB."
+          error.classList.remove("hidden")
+        }
+        return
+      }
+      if (pending) {
+        pending.classList.remove("hidden")
+        pending.textContent =
+          "El formulario está listo. Configuraremos el envío cuando nos compartas el correo de recepción."
+      }
+    })
+  }
+</script>
