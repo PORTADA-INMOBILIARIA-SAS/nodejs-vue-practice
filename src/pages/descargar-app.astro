@@ -1,11 +1,13 @@
 ---
 import Layout from "../layouts/Layout.astro"
+import Navbar from "../components/navbar.astro"
 ---
 
 <Layout
   title="Descarga la app de Portada Inmobiliaria"
   description="Descarga la aplicación de Portada Inmobiliaria para publicar tu inmueble."
 >
+  <Navbar transition:persist />
   <main class="flex min-h-[70vh] items-center justify-center bg-[#f5f1ea] px-5 py-16">
     <section class="w-full max-w-xl rounded-3xl bg-white p-8 text-center shadow-lg sm:p-12">
       <p class="text-xs font-medium uppercase tracking-[0.2em] text-slate-500">
