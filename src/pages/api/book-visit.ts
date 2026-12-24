@@ -23,7 +23,7 @@ export const POST: APIRoute = ({ request }) => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(30000),
     })
     const body = await response.text()
     try {
