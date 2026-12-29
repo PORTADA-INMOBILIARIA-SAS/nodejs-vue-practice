@@ -36,23 +36,9 @@ export function setupPropertyDetail() {
     : {}
   const cedtercero = String(galleryData.cedtercero || "").trim()
   if (cedtercero) {
-    const url = new URL(window.location.href)
-    const segments = url.pathname.split("/").filter(Boolean)
-    const acquisitionIndex = segments.indexOf("cc_acquisition")
-    if (acquisitionIndex >= 0) {
-      if (segments[acquisitionIndex + 1] !== cedtercero) {
-        segments[acquisitionIndex + 1] = cedtercero
-      }
-    } else {
-      segments.push("cc_acquisition", cedtercero)
-    }
-    const pathname = `/${segments.join("/")}`
-    const hadQueryAcquisition = url.searchParams.has("cc_acquisition")
-    url.searchParams.delete("cc_acquisition")
-    if (url.pathname !== pathname || hadQueryAcquisition) {
-      url.pathname = pathname
-      window.history.replaceState(window.history.state, "", url)
-    }
+    try {
+      sessionStorage.setItem("cc_acquisition", cedtercero)
+    } catch {}
   }
 
   const raiz = document.getElementById("property-gallery-grid")

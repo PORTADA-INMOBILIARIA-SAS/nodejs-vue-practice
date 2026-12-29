@@ -6,7 +6,6 @@ interface Props {
   operation: PropertyOperation
   codigo: string
   branchId?: string
-  ccAcquisition?: string
   barrio: string
   ciudad: string
   telefonoAsesor: string
@@ -18,7 +17,6 @@ const {
   operation,
   codigo,
   branchId,
-  ccAcquisition,
   barrio,
   ciudad,
   telefonoAsesor,
@@ -70,7 +68,7 @@ function getWhatsAppUrl(texto: string): string {
           branchId && /^\d+$/.test(branchId)
             ? `/property/${encodeURIComponent(codigo)}/branch_id/${branchId}`
             : `/property/${encodeURIComponent(codigo)}`
-        }${ccAcquisition ? `/cc_acquisition/${encodeURIComponent(ccAcquisition)}` : ""}/visit`}
+        }/visit`}
         class="flex h-[64px] w-full items-center justify-center gap-2.5 rounded-[14px] bg-[#ffb6ad] p-3 text-[12px] font-medium text-[#30303b] transition-[transform,box-shadow,background-color] duration-200 hover:-translate-y-1 hover:bg-[#ffaaa0] hover:shadow-lg active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b65b50] motion-reduce:transform-none motion-reduce:transition-none"
       >
         <span>Agendar una visita</span>

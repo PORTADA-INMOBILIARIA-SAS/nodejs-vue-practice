@@ -7,6 +7,10 @@ export class VisitService {
       data: object,
     ) => Promise<{ response: Response; result: any }>,
     private readonly getProperty: (code: string) => Promise<any>,
+    private readonly resolveAdvisorIds: (
+      ccAcquisition: string,
+      propertyId: string,
+    ) => Promise<{ acquisition_id?: string; internal_id?: string }>,
   ) {}
 
   async bookVisit(request: Request): Promise<Response> {
@@ -16,7 +20,7 @@ export class VisitService {
       const {
         code,
         branchId,
-        acquisitionId,
+        ccAcquisition,
         internalId,
         date,
         time,
@@ -36,9 +40,9 @@ export class VisitService {
         !/^[\w-]{1,40}$/.test(code) ||
         (branchId !== undefined &&
           (typeof branchId !== "string" || !/^\d{1,10}$/.test(branchId))) ||
-        (acquisitionId !== undefined &&
-          (typeof acquisitionId !== "string" ||
-            !/^[\w-]{1,80}$/.test(acquisitionId))) ||
+        (ccAcquisition !== undefined &&
+          (typeof ccAcquisition !== "string" ||
+            !/^[\w-]{1,80}$/.test(ccAcquisition))) ||
         (internalId !== undefined &&
           (typeof internalId !== "string" ||
             !/^[\w-]{1,80}$/.test(internalId))) ||
@@ -128,6 +132,9 @@ export class VisitService {
         )
       }
       stage = "book-visit"
+      const advisorIds = ccAcquisition
+        ? await this.resolveAdvisorIds(ccAcquisition, propertyCode)
+        : {}
       const startHour = Number(time.slice(0, 2))
       const endTime = `${String(startHour + 1).padStart(2, "0")}:00`
       const visit = await this.call("book-visit", {
@@ -138,8 +145,14 @@ export class VisitService {
         start_time: time,
         end_time: endTime,
         branch_id: branch,
-        ...(acquisitionId ? { acquisition_id: acquisitionId } : {}),
-        ...(internalId ? { internal_id: internalId } : {}),
+        ...(advisorIds.acquisition_id
+          ? { acquisition_id: advisorIds.acquisition_id }
+          : {}),
+        ...(advisorIds.internal_id
+          ? { internal_id: advisorIds.internal_id }
+          : internalId
+            ? { internal_id: internalId }
+            : {}),
         department: operation === "sale" ? 4 : 5,
         origin: "pagina_web",
       })

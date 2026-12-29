@@ -23,7 +23,7 @@ export const POST: APIRoute = ({ request }) => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(30000),
     })
     const body = await response.text()
     try {
@@ -39,5 +39,31 @@ export const POST: APIRoute = ({ request }) => {
     }
   }
 
-  return new VisitService(call, fetchPropertyDetailCached).bookVisit(request)
+  const resolveAdvisorIds = async (
+    ccAcquisition: string,
+    propertyId: string,
+  ) => {
+    const url = new URL(
+      "inmuebles/backend/api/publics/advisor_ids.php",
+      `${base.replace(/\/+$/, "")}/`,
+    )
+    url.searchParams.set("cc_acquisition", ccAcquisition)
+    url.searchParams.set("cog_simi", propertyId)
+    const response = await fetch(url, { signal: AbortSignal.timeout(10000) })
+    if (!response.ok) return {}
+    const payload: any = await response.json()
+    const record = Array.isArray(payload) ? payload[0] : payload
+    return {
+      acquisition_id: record?.acquisition_id
+        ? String(record.acquisition_id)
+        : undefined,
+      internal_id: record?.internal_id ? String(record.internal_id) : undefined,
+    }
+  }
+
+  return new VisitService(
+    call,
+    fetchPropertyDetailCached,
+    resolveAdvisorIds,
+  ).bookVisit(request)
 }
